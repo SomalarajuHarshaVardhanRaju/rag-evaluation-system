@@ -1,0 +1,57 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environment": {
+      "value": "prod"
+    },
+    "appPrefix": {
+      "value": "rageval"
+    },
+    "imageTag": {
+      "value": "REPLACE_WITH_GIT_COMMIT_SHA"
+    },
+    "acrSku": {
+      "value": "Basic"
+    },
+    "apiCpu": {
+      "value": "0.5"
+    },
+    "apiMemory": {
+      "value": "1Gi"
+    },
+    "apiMinReplicas": {
+      "value": 1
+    },
+    "apiMaxReplicas": {
+      "value": 1
+    },
+    "uiCpu": {
+      "value": "0.5"
+    },
+    "uiMemory": {
+      "value": "1Gi"
+    },
+    "uiMinReplicas": {
+      "value": 1
+    },
+    "uiMaxReplicas": {
+      "value": 3
+    },
+    "frontendCpu": {
+      "value": "0.25"
+    },
+    "frontendMemory": {
+      "value": "0.5Gi"
+    },
+    "frontendMinReplicas": {
+      "value": 1
+    },
+    "frontendMaxReplicas": {
+      "value": 2
+    },
+    "corsAllowOrigins": {
+      "value": ""
+    }
+  }
+}

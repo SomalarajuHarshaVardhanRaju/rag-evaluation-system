@@ -1,0 +1,1533 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.50.24.23643",
+      "templateHash": "12543662574866046872"
+    }
+  },
+  "parameters": {
+    "environment": {
+      "type": "string",
+      "defaultValue": "prod",
+      "allowedValues": [
+        "dev",
+        "staging",
+        "prod"
+      ],
+      "metadata": {
+        "description": "Deployment environment name (e.g., dev, staging, prod)."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Azure region for all provisioned resources."
+      }
+    },
+    "appPrefix": {
+      "type": "string",
+      "defaultValue": "rageval",
+      "minLength": 3,
+      "maxLength": 16,
+      "metadata": {
+        "description": "Short project prefix used to construct resource names."
+      }
+    },
+    "imageTag": {
+      "type": "string",
+      "minLength": 7,
+      "metadata": {
+        "description": "Immutable Docker image tag based on Git commit SHA. Do NOT use latest."
+      }
+    },
+    "googleApiKeySecretName": {
+      "type": "string",
+      "defaultValue": "google-api-key",
+      "metadata": {
+        "description": "Name of the existing Key Vault secret holding GOOGLE_API_KEY."
+      }
+    },
+    "ragApiKeySecretName": {
+      "type": "string",
+      "defaultValue": "rag-api-key",
+      "metadata": {
+        "description": "Name of the existing Key Vault secret holding RAG_API_KEY."
+      }
+    },
+    "geminiModel": {
+      "type": "string",
+      "defaultValue": "gemini-3.5-flash-lite",
+      "metadata": {
+        "description": "Gemini LLM model name (non-secret configuration)."
+      }
+    },
+    "geminiEmbeddingModel": {
+      "type": "string",
+      "defaultValue": "gemini-embedding-001",
+      "metadata": {
+        "description": "Gemini embedding model name (non-secret configuration)."
+      }
+    },
+    "acrSku": {
+      "type": "string",
+      "defaultValue": "Basic",
+      "allowedValues": [
+        "Basic",
+        "Standard",
+        "Premium"
+      ],
+      "metadata": {
+        "description": "ACR SKU (Basic is cost-aware for single-project deployments)."
+      }
+    },
+    "chromaShareQuotaGiB": {
+      "type": "int",
+      "defaultValue": 5,
+      "minValue": 1,
+      "maxValue": 100,
+      "metadata": {
+        "description": "Storage share quota in GiB for ChromaDB persistent storage."
+      }
+    },
+    "observabilityShareQuotaGiB": {
+      "type": "int",
+      "defaultValue": 5,
+      "minValue": 1,
+      "maxValue": 100,
+      "metadata": {
+        "description": "Storage share quota in GiB for SQLite observability storage."
+      }
+    },
+    "apiCpu": {
+      "type": "string",
+      "defaultValue": "0.5",
+      "metadata": {
+        "description": "CPU allocation for rag-api container."
+      }
+    },
+    "apiMemory": {
+      "type": "string",
+      "defaultValue": "1Gi",
+      "metadata": {
+        "description": "Memory allocation for rag-api container."
+      }
+    },
+    "apiMinReplicas": {
+      "type": "int",
+      "defaultValue": 1,
+      "minValue": 1,
+      "maxValue": 10,
+      "metadata": {
+        "description": "Minimum replicas for rag-api. Keep at 1 while using SQLite on Azure Files."
+      }
+    },
+    "apiMaxReplicas": {
+      "type": "int",
+      "defaultValue": 1,
+      "minValue": 1,
+      "maxValue": 10,
+      "metadata": {
+        "description": "Maximum replicas for rag-api. Keep at 1 while using SQLite on Azure Files to prevent concurrent multi-writer locking/corruption over SMB."
+      }
+    },
+    "uiCpu": {
+      "type": "string",
+      "defaultValue": "0.5",
+      "metadata": {
+        "description": "CPU allocation for rag-ui container."
+      }
+    },
+    "uiMemory": {
+      "type": "string",
+      "defaultValue": "1Gi",
+      "metadata": {
+        "description": "Memory allocation for rag-ui container."
+      }
+    },
+    "uiMinReplicas": {
+      "type": "int",
+      "defaultValue": 1,
+      "minValue": 0,
+      "maxValue": 10,
+      "metadata": {
+        "description": "Minimum replicas for rag-ui (0 allows scale-to-zero in dev to save cost)."
+      }
+    },
+    "uiMaxReplicas": {
+      "type": "int",
+      "defaultValue": 3,
+      "minValue": 1,
+      "maxValue": 10,
+      "metadata": {
+        "description": "Maximum replicas for rag-ui."
+      }
+    },
+    "frontendCpu": {
+      "type": "string",
+      "defaultValue": "0.25",
+      "metadata": {
+        "description": "CPU allocation for rag-frontend (React + Nginx) container."
+      }
+    },
+    "frontendMemory": {
+      "type": "string",
+      "defaultValue": "0.5Gi",
+      "metadata": {
+        "description": "Memory allocation for rag-frontend container."
+      }
+    },
+    "frontendMinReplicas": {
+      "type": "int",
+      "defaultValue": 1,
+      "minValue": 0,
+      "maxValue": 10,
+      "metadata": {
+        "description": "Minimum replicas for rag-frontend (0 allows scale-to-zero in dev to save cost)."
+      }
+    },
+    "frontendMaxReplicas": {
+      "type": "int",
+      "defaultValue": 2,
+      "minValue": 1,
+      "maxValue": 10,
+      "metadata": {
+        "description": "Maximum replicas for rag-frontend."
+      }
+    },
+    "corsAllowOrigins": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Comma-separated approved frontend origins for FastAPI CORS (empty uses same-origin Nginx proxy)."
+      }
+    },
+    "appInsightsRetentionInDays": {
+      "type": "int",
+      "defaultValue": 30,
+      "minValue": 30,
+      "maxValue": 730,
+      "metadata": {
+        "description": "Application Insights retention in days (cost control)."
+      }
+    },
+    "appInsightsSamplingPercentage": {
+      "type": "int",
+      "defaultValue": 100,
+      "minValue": 1,
+      "maxValue": 100,
+      "metadata": {
+        "description": "Application Insights sampling percentage (1-100; lower reduces cost)."
+      }
+    },
+    "enableAlerts": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable Azure Monitor alert rules (Module 24)."
+      }
+    },
+    "alertEmailReceivers": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Alert notification email addresses (NO hardcoded defaults)."
+      }
+    },
+    "alertWebhookUrl": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional webhook URI for alert notifications."
+      }
+    }
+  },
+  "variables": {
+    "uniqueSuffix": "[toLower(uniqueString(resourceGroup().id, parameters('appPrefix'), parameters('environment')))]",
+    "baseName": "[format('{0}-{1}', parameters('appPrefix'), parameters('environment'))]",
+    "acrName": "[toLower(format('{0}{1}{2}acr', parameters('appPrefix'), parameters('environment'), take(variables('uniqueSuffix'), 8)))]",
+    "storageName": "[toLower(format('{0}{1}{2}st', parameters('appPrefix'), parameters('environment'), take(variables('uniqueSuffix'), 8)))]",
+    "keyVaultName": "[toLower(format('{0}-{1}-{2}-kv', parameters('appPrefix'), parameters('environment'), take(variables('uniqueSuffix'), 6)))]",
+    "logAnalyticsName": "[format('{0}-law', variables('baseName'))]",
+    "appInsightsName": "[format('{0}-appi', variables('baseName'))]",
+    "managedIdentityName": "[format('{0}-id', variables('baseName'))]",
+    "containerEnvName": "[format('{0}-cae', variables('baseName'))]",
+    "apiAppName": "rag-api",
+    "uiAppName": "rag-ui",
+    "frontendAppName": "rag-frontend",
+    "chromaShareName": "chroma-data",
+    "obsShareName": "observability-data",
+    "tags": {
+      "project": "rag-evaluation-system",
+      "environment": "[parameters('environment')]",
+      "managedBy": "bicep",
+      "module": "23"
+    },
+    "acrPullRoleId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')]",
+    "keyVaultSecretsUserRoleId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4633458b-17de-408a-b874-0445c86b69e6')]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.OperationalInsights/workspaces",
+      "apiVersion": "2022-10-01",
+      "name": "[variables('logAnalyticsName')]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('tags')]",
+      "properties": {
+        "sku": {
+          "name": "PerGB2018"
+        },
+        "retentionInDays": 30
+      }
+    },
+    {
+      "type": "Microsoft.Insights/components",
+      "apiVersion": "2020-02-02",
+      "name": "[variables('appInsightsName')]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('tags')]",
+      "kind": "web",
+      "properties": {
+        "Application_Type": "web",
+        "WorkspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', variables('logAnalyticsName'))]",
+        "RetentionInDays": "[parameters('appInsightsRetentionInDays')]",
+        "SamplingPercentage": "[parameters('appInsightsSamplingPercentage')]",
+        "IngestionMode": "LogAnalytics",
+        "DisableLocalAuth": false,
+        "DisableIpMasking": false
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces', variables('logAnalyticsName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "apiVersion": "2023-01-31",
+      "name": "[variables('managedIdentityName')]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('tags')]"
+    },
+    {
+      "type": "Microsoft.ContainerRegistry/registries",
+      "apiVersion": "2023-07-01",
+      "name": "[variables('acrName')]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('tags')]",
+      "sku": {
+        "name": "[parameters('acrSku')]"
+      },
+      "properties": {
+        "adminUserEnabled": false,
+        "publicNetworkAccess": "Enabled"
+      }
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[resourceId('Microsoft.ContainerRegistry/registries', variables('acrName'))]",
+      "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', variables('acrName')), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName')), variables('acrPullRoleId'))]",
+      "properties": {
+        "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName')), '2023-01-31').principalId]",
+        "principalType": "ServicePrincipal",
+        "roleDefinitionId": "[variables('acrPullRoleId')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ContainerRegistry/registries', variables('acrName'))]",
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.KeyVault/vaults",
+      "apiVersion": "2023-07-01",
+      "name": "[variables('keyVaultName')]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('tags')]",
+      "properties": {
+        "tenantId": "[subscription().tenantId]",
+        "sku": {
+          "family": "A",
+          "name": "standard"
+        },
+        "enableRbacAuthorization": true,
+        "enableSoftDelete": true,
+        "softDeleteRetentionInDays": 7,
+        "publicNetworkAccess": "Enabled"
+      }
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName'))]",
+      "name": "[guid(resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName')), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName')), variables('keyVaultSecretsUserRoleId'))]",
+      "properties": {
+        "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName')), '2023-01-31').principalId]",
+        "principalType": "ServicePrincipal",
+        "roleDefinitionId": "[variables('keyVaultSecretsUserRoleId')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName'))]",
+        "[resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Storage/storageAccounts",
+      "apiVersion": "2023-01-01",
+      "name": "[variables('storageName')]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('tags')]",
+      "sku": {
+        "name": "Standard_LRS"
+      },
+      "kind": "StorageV2",
+      "properties": {
+        "accessTier": "Hot",
+        "minimumTlsVersion": "TLS1_2",
+        "supportsHttpsTrafficOnly": true,
+        "allowBlobPublicAccess": false
+      }
+    },
+    {
+      "type": "Microsoft.Storage/storageAccounts/fileServices",
+      "apiVersion": "2023-01-01",
+      "name": "[format('{0}/{1}', variables('storageName'), 'default')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts', variables('storageName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Storage/storageAccounts/fileServices/shares",
+      "apiVersion": "2023-01-01",
+      "name": "[format('{0}/{1}/{2}', variables('storageName'), 'default', variables('chromaShareName'))]",
+      "properties": {
+        "shareQuota": "[parameters('chromaShareQuotaGiB')]",
+        "enabledProtocols": "SMB"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts/fileServices', variables('storageName'), 'default')]"
+      ]
+    },
+    {
+      "type": "Microsoft.Storage/storageAccounts/fileServices/shares",
+      "apiVersion": "2023-01-01",
+      "name": "[format('{0}/{1}/{2}', variables('storageName'), 'default', variables('obsShareName'))]",
+      "properties": {
+        "shareQuota": "[parameters('observabilityShareQuotaGiB')]",
+        "enabledProtocols": "SMB"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts/fileServices', variables('storageName'), 'default')]"
+      ]
+    },
+    {
+      "type": "Microsoft.App/managedEnvironments",
+      "apiVersion": "2024-03-01",
+      "name": "[variables('containerEnvName')]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('tags')]",
+      "properties": {
+        "appLogsConfiguration": {
+          "destination": "log-analytics",
+          "logAnalyticsConfiguration": {
+            "customerId": "[reference(resourceId('Microsoft.OperationalInsights/workspaces', variables('logAnalyticsName')), '2022-10-01').customerId]",
+            "sharedKey": "[listKeys(resourceId('Microsoft.OperationalInsights/workspaces', variables('logAnalyticsName')), '2022-10-01').primarySharedKey]"
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces', variables('logAnalyticsName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.App/managedEnvironments/storages",
+      "apiVersion": "2024-03-01",
+      "name": "[format('{0}/{1}', variables('containerEnvName'), 'chromastorage')]",
+      "properties": {
+        "azureFile": {
+          "accountName": "[variables('storageName')]",
+          "accountKey": "[listKeys(resourceId('Microsoft.Storage/storageAccounts', variables('storageName')), '2023-01-01').keys[0].value]",
+          "shareName": "[variables('chromaShareName')]",
+          "accessMode": "ReadWrite"
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts/fileServices/shares', variables('storageName'), 'default', variables('chromaShareName'))]",
+        "[resourceId('Microsoft.App/managedEnvironments', variables('containerEnvName'))]",
+        "[resourceId('Microsoft.Storage/storageAccounts', variables('storageName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.App/managedEnvironments/storages",
+      "apiVersion": "2024-03-01",
+      "name": "[format('{0}/{1}', variables('containerEnvName'), 'obsstorage')]",
+      "properties": {
+        "azureFile": {
+          "accountName": "[variables('storageName')]",
+          "accountKey": "[listKeys(resourceId('Microsoft.Storage/storageAccounts', variables('storageName')), '2023-01-01').keys[0].value]",
+          "shareName": "[variables('obsShareName')]",
+          "accessMode": "ReadWrite"
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.App/managedEnvironments', variables('containerEnvName'))]",
+        "[resourceId('Microsoft.Storage/storageAccounts/fileServices/shares', variables('storageName'), 'default', variables('obsShareName'))]",
+        "[resourceId('Microsoft.Storage/storageAccounts', variables('storageName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.App/containerApps",
+      "apiVersion": "2024-03-01",
+      "name": "[variables('apiAppName')]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('tags')]",
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {
+          "[format('{0}', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName')))]": {}
+        }
+      },
+      "properties": {
+        "managedEnvironmentId": "[resourceId('Microsoft.App/managedEnvironments', variables('containerEnvName'))]",
+        "configuration": {
+          "activeRevisionsMode": "Single",
+          "ingress": {
+            "external": false,
+            "targetPort": 8000,
+            "transport": "auto",
+            "allowInsecure": false
+          },
+          "registries": [
+            {
+              "server": "[reference(resourceId('Microsoft.ContainerRegistry/registries', variables('acrName')), '2023-07-01').loginServer]",
+              "identity": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName'))]"
+            }
+          ],
+          "secrets": [
+            {
+              "name": "google-api-key",
+              "keyVaultUrl": "[format('{0}secrets/{1}', reference(resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName')), '2023-07-01').vaultUri, parameters('googleApiKeySecretName'))]",
+              "identity": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName'))]"
+            },
+            {
+              "name": "rag-api-key",
+              "keyVaultUrl": "[format('{0}secrets/{1}', reference(resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName')), '2023-07-01').vaultUri, parameters('ragApiKeySecretName'))]",
+              "identity": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName'))]"
+            }
+          ]
+        },
+        "template": {
+          "terminationGracePeriodSeconds": 30,
+          "containers": [
+            {
+              "name": "rag-api",
+              "image": "[format('{0}/rag-evaluation-api:{1}', reference(resourceId('Microsoft.ContainerRegistry/registries', variables('acrName')), '2023-07-01').loginServer, parameters('imageTag'))]",
+              "resources": {
+                "cpu": "[json(parameters('apiCpu'))]",
+                "memory": "[parameters('apiMemory')]"
+              },
+              "env": [
+                {
+                  "name": "GOOGLE_API_KEY",
+                  "secretRef": "google-api-key"
+                },
+                {
+                  "name": "RAG_API_KEY",
+                  "secretRef": "rag-api-key"
+                },
+                {
+                  "name": "GEMINI_MODEL",
+                  "value": "[parameters('geminiModel')]"
+                },
+                {
+                  "name": "GEMINI_EMBEDDING_MODEL",
+                  "value": "[parameters('geminiEmbeddingModel')]"
+                },
+                {
+                  "name": "OBSERVABILITY_ENABLED",
+                  "value": "true"
+                },
+                {
+                  "name": "OBSERVABILITY_DB_PATH",
+                  "value": "/app/data/observability/observability.db"
+                },
+                {
+                  "name": "PRICING_CONFIG_PATH",
+                  "value": "/app/config/pricing.json"
+                },
+                {
+                  "name": "OTEL_ENABLED",
+                  "value": "true"
+                },
+                {
+                  "name": "AZURE_MONITOR_ENABLED",
+                  "value": "true"
+                },
+                {
+                  "name": "APPLICATIONINSIGHTS_CONNECTION_STRING",
+                  "value": "[reference(resourceId('Microsoft.Insights/components', variables('appInsightsName')), '2020-02-02').ConnectionString]"
+                },
+                {
+                  "name": "OTEL_SERVICE_NAME",
+                  "value": "rag-evaluation-api"
+                },
+                {
+                  "name": "PROMETHEUS_ENABLED",
+                  "value": "true"
+                },
+                {
+                  "name": "RATE_LIMIT_REQUESTS",
+                  "value": "60"
+                },
+                {
+                  "name": "RATE_LIMIT_WINDOW_SECONDS",
+                  "value": "60"
+                },
+                {
+                  "name": "GEMINI_TIMEOUT_SECONDS",
+                  "value": "30"
+                },
+                {
+                  "name": "GEMINI_MAX_RETRIES",
+                  "value": "3"
+                },
+                {
+                  "name": "GEMINI_CIRCUIT_FAILURE_THRESHOLD",
+                  "value": "5"
+                },
+                {
+                  "name": "GEMINI_CIRCUIT_RECOVERY_SECONDS",
+                  "value": "30"
+                },
+                {
+                  "name": "CORS_ALLOW_ORIGINS",
+                  "value": "[parameters('corsAllowOrigins')]"
+                }
+              ],
+              "volumeMounts": [
+                {
+                  "volumeName": "chroma-volume",
+                  "mountPath": "/app/data/chroma_db"
+                },
+                {
+                  "volumeName": "obs-volume",
+                  "mountPath": "/app/data/observability"
+                }
+              ],
+              "probes": [
+                {
+                  "type": "Startup",
+                  "httpGet": {
+                    "path": "/health",
+                    "port": 8000
+                  },
+                  "initialDelaySeconds": 5,
+                  "periodSeconds": 5,
+                  "failureThreshold": 12
+                },
+                {
+                  "type": "Liveness",
+                  "httpGet": {
+                    "path": "/health",
+                    "port": 8000
+                  },
+                  "initialDelaySeconds": 15,
+                  "periodSeconds": 30,
+                  "failureThreshold": 3
+                },
+                {
+                  "type": "Readiness",
+                  "httpGet": {
+                    "path": "/ready",
+                    "port": 8000
+                  },
+                  "initialDelaySeconds": 10,
+                  "periodSeconds": 15,
+                  "failureThreshold": 3
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            {
+              "name": "chroma-volume",
+              "storageName": "chromastorage",
+              "storageType": "AzureFile"
+            },
+            {
+              "name": "obs-volume",
+              "storageName": "obsstorage",
+              "storageType": "AzureFile"
+            }
+          ],
+          "scale": {
+            "minReplicas": "[parameters('apiMinReplicas')]",
+            "maxReplicas": "[parameters('apiMaxReplicas')]",
+            "rules": [
+              {
+                "name": "http-scaling",
+                "http": {
+                  "metadata": {
+                    "concurrentRequests": "20"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ContainerRegistry/registries', variables('acrName'))]",
+        "[extensionResourceId(resourceId('Microsoft.ContainerRegistry/registries', variables('acrName')), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.ContainerRegistry/registries', variables('acrName')), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName')), variables('acrPullRoleId')))]",
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName'))]",
+        "[resourceId('Microsoft.Insights/components', variables('appInsightsName'))]",
+        "[resourceId('Microsoft.App/managedEnvironments/storages', variables('containerEnvName'), 'chromastorage')]",
+        "[resourceId('Microsoft.App/managedEnvironments', variables('containerEnvName'))]",
+        "[resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName'))]",
+        "[extensionResourceId(resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName')), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName')), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName')), variables('keyVaultSecretsUserRoleId')))]",
+        "[resourceId('Microsoft.App/managedEnvironments/storages', variables('containerEnvName'), 'obsstorage')]"
+      ]
+    },
+    {
+      "type": "Microsoft.App/containerApps",
+      "apiVersion": "2024-03-01",
+      "name": "[variables('uiAppName')]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('tags')]",
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {
+          "[format('{0}', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName')))]": {}
+        }
+      },
+      "properties": {
+        "managedEnvironmentId": "[resourceId('Microsoft.App/managedEnvironments', variables('containerEnvName'))]",
+        "configuration": {
+          "activeRevisionsMode": "Single",
+          "ingress": {
+            "external": true,
+            "targetPort": 8501,
+            "transport": "auto",
+            "allowInsecure": false
+          },
+          "registries": [
+            {
+              "server": "[reference(resourceId('Microsoft.ContainerRegistry/registries', variables('acrName')), '2023-07-01').loginServer]",
+              "identity": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName'))]"
+            }
+          ],
+          "secrets": [
+            {
+              "name": "google-api-key",
+              "keyVaultUrl": "[format('{0}secrets/{1}', reference(resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName')), '2023-07-01').vaultUri, parameters('googleApiKeySecretName'))]",
+              "identity": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName'))]"
+            },
+            {
+              "name": "rag-api-key",
+              "keyVaultUrl": "[format('{0}secrets/{1}', reference(resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName')), '2023-07-01').vaultUri, parameters('ragApiKeySecretName'))]",
+              "identity": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName'))]"
+            }
+          ]
+        },
+        "template": {
+          "terminationGracePeriodSeconds": 30,
+          "containers": [
+            {
+              "name": "rag-ui",
+              "image": "[format('{0}/rag-evaluation-ui:{1}', reference(resourceId('Microsoft.ContainerRegistry/registries', variables('acrName')), '2023-07-01').loginServer, parameters('imageTag'))]",
+              "resources": {
+                "cpu": "[json(parameters('uiCpu'))]",
+                "memory": "[parameters('uiMemory')]"
+              },
+              "env": [
+                {
+                  "name": "GOOGLE_API_KEY",
+                  "secretRef": "google-api-key"
+                },
+                {
+                  "name": "RAG_API_KEY",
+                  "secretRef": "rag-api-key"
+                },
+                {
+                  "name": "RAG_API_BASE_URL",
+                  "value": "[format('https://{0}', reference(resourceId('Microsoft.App/containerApps', variables('apiAppName')), '2024-03-01').configuration.ingress.fqdn)]"
+                },
+                {
+                  "name": "GEMINI_MODEL",
+                  "value": "[parameters('geminiModel')]"
+                },
+                {
+                  "name": "GEMINI_EMBEDDING_MODEL",
+                  "value": "[parameters('geminiEmbeddingModel')]"
+                },
+                {
+                  "name": "OBSERVABILITY_DB_PATH",
+                  "value": "/app/data/observability/observability.db"
+                },
+                {
+                  "name": "PRICING_CONFIG_PATH",
+                  "value": "/app/config/pricing.json"
+                }
+              ],
+              "volumeMounts": [
+                {
+                  "volumeName": "chroma-volume",
+                  "mountPath": "/app/data/chroma_db"
+                },
+                {
+                  "volumeName": "obs-volume",
+                  "mountPath": "/app/data/observability"
+                }
+              ],
+              "probes": [
+                {
+                  "type": "Startup",
+                  "httpGet": {
+                    "path": "/_stcore/health",
+                    "port": 8501
+                  },
+                  "initialDelaySeconds": 5,
+                  "periodSeconds": 5,
+                  "failureThreshold": 12
+                },
+                {
+                  "type": "Liveness",
+                  "httpGet": {
+                    "path": "/_stcore/health",
+                    "port": 8501
+                  },
+                  "initialDelaySeconds": 15,
+                  "periodSeconds": 30,
+                  "failureThreshold": 3
+                },
+                {
+                  "type": "Readiness",
+                  "httpGet": {
+                    "path": "/_stcore/health",
+                    "port": 8501
+                  },
+                  "initialDelaySeconds": 10,
+                  "periodSeconds": 15,
+                  "failureThreshold": 3
+                }
+              ]
+            }
+          ],
+          "volumes": [
+            {
+              "name": "chroma-volume",
+              "storageName": "chromastorage",
+              "storageType": "AzureFile"
+            },
+            {
+              "name": "obs-volume",
+              "storageName": "obsstorage",
+              "storageType": "AzureFile"
+            }
+          ],
+          "scale": {
+            "minReplicas": "[parameters('uiMinReplicas')]",
+            "maxReplicas": "[parameters('uiMaxReplicas')]",
+            "rules": [
+              {
+                "name": "http-scaling",
+                "http": {
+                  "metadata": {
+                    "concurrentRequests": "25"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ContainerRegistry/registries', variables('acrName'))]",
+        "[extensionResourceId(resourceId('Microsoft.ContainerRegistry/registries', variables('acrName')), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.ContainerRegistry/registries', variables('acrName')), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName')), variables('acrPullRoleId')))]",
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName'))]",
+        "[resourceId('Microsoft.App/managedEnvironments/storages', variables('containerEnvName'), 'chromastorage')]",
+        "[resourceId('Microsoft.App/managedEnvironments', variables('containerEnvName'))]",
+        "[resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName'))]",
+        "[extensionResourceId(resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName')), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName')), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName')), variables('keyVaultSecretsUserRoleId')))]",
+        "[resourceId('Microsoft.App/managedEnvironments/storages', variables('containerEnvName'), 'obsstorage')]",
+        "[resourceId('Microsoft.App/containerApps', variables('apiAppName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.App/containerApps",
+      "apiVersion": "2024-03-01",
+      "name": "[variables('frontendAppName')]",
+      "location": "[parameters('location')]",
+      "tags": "[variables('tags')]",
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {
+          "[format('{0}', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName')))]": {}
+        }
+      },
+      "properties": {
+        "managedEnvironmentId": "[resourceId('Microsoft.App/managedEnvironments', variables('containerEnvName'))]",
+        "configuration": {
+          "activeRevisionsMode": "Single",
+          "ingress": {
+            "external": true,
+            "targetPort": 80,
+            "transport": "auto",
+            "allowInsecure": false
+          },
+          "registries": [
+            {
+              "server": "[reference(resourceId('Microsoft.ContainerRegistry/registries', variables('acrName')), '2023-07-01').loginServer]",
+              "identity": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName'))]"
+            }
+          ]
+        },
+        "template": {
+          "terminationGracePeriodSeconds": 15,
+          "containers": [
+            {
+              "name": "rag-frontend",
+              "image": "[format('{0}/rag-evaluation-frontend:{1}', reference(resourceId('Microsoft.ContainerRegistry/registries', variables('acrName')), '2023-07-01').loginServer, parameters('imageTag'))]",
+              "resources": {
+                "cpu": "[json(parameters('frontendCpu'))]",
+                "memory": "[parameters('frontendMemory')]"
+              },
+              "env": [
+                {
+                  "name": "API_UPSTREAM_URL",
+                  "value": "[format('https://{0}', reference(resourceId('Microsoft.App/containerApps', variables('apiAppName')), '2024-03-01').configuration.ingress.fqdn)]"
+                }
+              ],
+              "probes": [
+                {
+                  "type": "Startup",
+                  "httpGet": {
+                    "path": "/healthz",
+                    "port": 80
+                  },
+                  "initialDelaySeconds": 2,
+                  "periodSeconds": 5,
+                  "failureThreshold": 6
+                },
+                {
+                  "type": "Liveness",
+                  "httpGet": {
+                    "path": "/healthz",
+                    "port": 80
+                  },
+                  "initialDelaySeconds": 10,
+                  "periodSeconds": 30,
+                  "failureThreshold": 3
+                },
+                {
+                  "type": "Readiness",
+                  "httpGet": {
+                    "path": "/healthz",
+                    "port": 80
+                  },
+                  "initialDelaySeconds": 5,
+                  "periodSeconds": 15,
+                  "failureThreshold": 3
+                }
+              ]
+            }
+          ],
+          "scale": {
+            "minReplicas": "[parameters('frontendMinReplicas')]",
+            "maxReplicas": "[parameters('frontendMaxReplicas')]",
+            "rules": [
+              {
+                "name": "http-scaling",
+                "http": {
+                  "metadata": {
+                    "concurrentRequests": "50"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ContainerRegistry/registries', variables('acrName'))]",
+        "[extensionResourceId(resourceId('Microsoft.ContainerRegistry/registries', variables('acrName')), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.ContainerRegistry/registries', variables('acrName')), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName')), variables('acrPullRoleId')))]",
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName'))]",
+        "[resourceId('Microsoft.App/managedEnvironments', variables('containerEnvName'))]",
+        "[resourceId('Microsoft.App/containerApps', variables('apiAppName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('{0}-monitoring', variables('baseName'))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "environment": {
+            "value": "[parameters('environment')]"
+          },
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "appPrefix": {
+            "value": "[parameters('appPrefix')]"
+          },
+          "logAnalyticsWorkspaceId": {
+            "value": "[resourceId('Microsoft.OperationalInsights/workspaces', variables('logAnalyticsName'))]"
+          },
+          "appInsightsId": {
+            "value": "[resourceId('Microsoft.Insights/components', variables('appInsightsName'))]"
+          },
+          "apiContainerAppId": {
+            "value": "[resourceId('Microsoft.App/containerApps', variables('apiAppName'))]"
+          },
+          "uiContainerAppId": {
+            "value": "[resourceId('Microsoft.App/containerApps', variables('uiAppName'))]"
+          },
+          "tags": {
+            "value": "[variables('tags')]"
+          },
+          "enableAlerts": {
+            "value": "[parameters('enableAlerts')]"
+          },
+          "alertEmailReceivers": {
+            "value": "[parameters('alertEmailReceivers')]"
+          },
+          "alertWebhookUrl": {
+            "value": "[parameters('alertWebhookUrl')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.50.24.23643",
+              "templateHash": "9051606512513901935"
+            }
+          },
+          "parameters": {
+            "environment": {
+              "type": "string",
+              "metadata": {
+                "description": "Deployment environment name (dev, staging, prod)."
+              }
+            },
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Azure region for monitoring resources."
+              }
+            },
+            "appPrefix": {
+              "type": "string",
+              "defaultValue": "rageval",
+              "metadata": {
+                "description": "Short project prefix for resource names."
+              }
+            },
+            "logAnalyticsWorkspaceId": {
+              "type": "string",
+              "metadata": {
+                "description": "Resource ID of the existing Log Analytics Workspace."
+              }
+            },
+            "appInsightsId": {
+              "type": "string",
+              "metadata": {
+                "description": "Resource ID of the existing Application Insights component."
+              }
+            },
+            "apiContainerAppId": {
+              "type": "string",
+              "metadata": {
+                "description": "Resource ID of the rag-api Container App."
+              }
+            },
+            "uiContainerAppId": {
+              "type": "string",
+              "metadata": {
+                "description": "Resource ID of the rag-ui Container App."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Resource tags."
+              }
+            },
+            "alertEmailReceivers": {
+              "type": "array",
+              "defaultValue": [],
+              "metadata": {
+                "description": "List of email addresses for alert notifications (NO hardcoded defaults)."
+              }
+            },
+            "alertWebhookUrl": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Optional webhook URI for alert notifications (Slack/Teams/PagerDuty proxy)."
+              }
+            },
+            "enableAlerts": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Enable or disable scheduled/metric alert rules."
+              }
+            },
+            "alert5xxThresholdPercent": {
+              "type": "int",
+              "defaultValue": 5,
+              "metadata": {
+                "description": "HTTP 5xx error rate threshold percentage."
+              }
+            },
+            "alertLatencyP95Ms": {
+              "type": "int",
+              "defaultValue": 3000,
+              "metadata": {
+                "description": "High API P95 latency threshold in milliseconds."
+              }
+            },
+            "alertRestartThreshold": {
+              "type": "int",
+              "defaultValue": 2,
+              "metadata": {
+                "description": "Container restart count threshold over 15 minutes."
+              }
+            },
+            "alertCpuThresholdPercent": {
+              "type": "int",
+              "defaultValue": 80,
+              "metadata": {
+                "description": "CPU utilization threshold percentage for Container Apps."
+              }
+            },
+            "alertMemoryThresholdPercent": {
+              "type": "int",
+              "defaultValue": 80,
+              "metadata": {
+                "description": "Memory utilization threshold percentage for Container Apps."
+              }
+            },
+            "alertGeminiFailureThreshold": {
+              "type": "int",
+              "defaultValue": 3,
+              "metadata": {
+                "description": "Gemini dependency / llm_generation failure count threshold over 5 minutes."
+              }
+            }
+          },
+          "variables": {
+            "copy": [
+              {
+                "name": "emailReceivers",
+                "count": "[length(parameters('alertEmailReceivers'))]",
+                "input": {
+                  "name": "[format('email-receiver-{0}', copyIndex('emailReceivers'))]",
+                  "emailAddress": "[parameters('alertEmailReceivers')[copyIndex('emailReceivers')]]",
+                  "useCommonAlertSchema": true
+                }
+              }
+            ],
+            "actionGroupName": "[format('{0}-{1}-ag', parameters('appPrefix'), parameters('environment'))]",
+            "webhookReceivers": "[if(empty(parameters('alertWebhookUrl')), createArray(), createArray(createObject('name', 'webhook-receiver-0', 'serviceUri', parameters('alertWebhookUrl'), 'useCommonAlertSchema', true())))]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Insights/actionGroups",
+              "apiVersion": "2023-01-01",
+              "name": "[variables('actionGroupName')]",
+              "location": "Global",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "groupShortName": "[take(format('{0}{1}', parameters('appPrefix'), parameters('environment')), 12)]",
+                "enabled": true,
+                "emailReceivers": "[variables('emailReceivers')]",
+                "webhookReceivers": "[variables('webhookReceivers')]"
+              }
+            },
+            {
+              "condition": "[parameters('enableAlerts')]",
+              "type": "Microsoft.Insights/scheduledQueryRules",
+              "apiVersion": "2023-03-15-preview",
+              "name": "[format('{0}-{1}-alert-5xx-rate', parameters('appPrefix'), parameters('environment'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "description": "Triggers when HTTP 5xx error rate exceeds configured percentage over 5 minutes.",
+                "severity": 1,
+                "enabled": true,
+                "evaluationFrequency": "PT5M",
+                "windowSize": "PT5M",
+                "scopes": [
+                  "[parameters('appInsightsId')]"
+                ],
+                "criteria": {
+                  "allOf": [
+                    {
+                      "query": "[format('AppRequests | summarize total = count(), errors = countif(toint(ResultCode) >= 500) | extend errorRate = iff(total > 0, todouble(errors) * 100.0 / total, 0.0) | where errorRate > {0}', parameters('alert5xxThresholdPercent'))]",
+                      "timeAggregation": "Count",
+                      "operator": "GreaterThan",
+                      "threshold": 0,
+                      "failingPeriods": {
+                        "numberOfEvaluationPeriods": 1,
+                        "minFailingPeriodsToAlert": 1
+                      }
+                    }
+                  ]
+                },
+                "actions": {
+                  "actionGroups": [
+                    "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+                  ]
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+              ]
+            },
+            {
+              "condition": "[parameters('enableAlerts')]",
+              "type": "Microsoft.Insights/scheduledQueryRules",
+              "apiVersion": "2023-03-15-preview",
+              "name": "[format('{0}-{1}-alert-high-latency-p95', parameters('appPrefix'), parameters('environment'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "description": "Triggers when API P95 latency exceeds configured millisecond threshold over 5 minutes.",
+                "severity": 2,
+                "enabled": true,
+                "evaluationFrequency": "PT5M",
+                "windowSize": "PT5M",
+                "scopes": [
+                  "[parameters('appInsightsId')]"
+                ],
+                "criteria": {
+                  "allOf": [
+                    {
+                      "query": "[format('AppRequests | where Name has \"/api/v1/\" | summarize p95 = percentile(DurationMs, 95) | where p95 > {0}', parameters('alertLatencyP95Ms'))]",
+                      "timeAggregation": "Count",
+                      "operator": "GreaterThan",
+                      "threshold": 0,
+                      "failingPeriods": {
+                        "numberOfEvaluationPeriods": 2,
+                        "minFailingPeriodsToAlert": 2
+                      }
+                    }
+                  ]
+                },
+                "actions": {
+                  "actionGroups": [
+                    "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+                  ]
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+              ]
+            },
+            {
+              "condition": "[parameters('enableAlerts')]",
+              "type": "Microsoft.Insights/metricAlerts",
+              "apiVersion": "2018-03-01",
+              "name": "[format('{0}-{1}-alert-api-restarts', parameters('appPrefix'), parameters('environment'))]",
+              "location": "Global",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "description": "Triggers when rag-api restarts exceed threshold over 15 minutes.",
+                "severity": 1,
+                "enabled": true,
+                "scopes": [
+                  "[parameters('apiContainerAppId')]"
+                ],
+                "evaluationFrequency": "PT5M",
+                "windowSize": "PT15M",
+                "criteria": {
+                  "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+                  "allOf": [
+                    {
+                      "criterionType": "StaticThresholdCriterion",
+                      "name": "RestartCountHigh",
+                      "metricName": "RestartCount",
+                      "operator": "GreaterThan",
+                      "threshold": "[parameters('alertRestartThreshold')]",
+                      "timeAggregation": "Total"
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "actionGroupId": "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+              ]
+            },
+            {
+              "condition": "[parameters('enableAlerts')]",
+              "type": "Microsoft.Insights/scheduledQueryRules",
+              "apiVersion": "2023-03-15-preview",
+              "name": "[format('{0}-{1}-alert-api-availability', parameters('appPrefix'), parameters('environment'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "description": "Triggers when API readiness/health probes fail or stop reporting.",
+                "severity": 0,
+                "enabled": true,
+                "evaluationFrequency": "PT5M",
+                "windowSize": "PT5M",
+                "scopes": [
+                  "[parameters('appInsightsId')]"
+                ],
+                "criteria": {
+                  "allOf": [
+                    {
+                      "query": "AppRequests | where Name has \"/health\" or Name has \"/ready\" | summarize total = count(), failed = countif(Success == false) | where failed > 0 or total == 0",
+                      "timeAggregation": "Count",
+                      "operator": "GreaterThan",
+                      "threshold": 0,
+                      "failingPeriods": {
+                        "numberOfEvaluationPeriods": 1,
+                        "minFailingPeriodsToAlert": 1
+                      }
+                    }
+                  ]
+                },
+                "actions": {
+                  "actionGroups": [
+                    "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+                  ]
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+              ]
+            },
+            {
+              "condition": "[parameters('enableAlerts')]",
+              "type": "Microsoft.Insights/metricAlerts",
+              "apiVersion": "2018-03-01",
+              "name": "[format('{0}-{1}-alert-api-cpu', parameters('appPrefix'), parameters('environment'))]",
+              "location": "Global",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "description": "Triggers when rag-api CPU utilization exceeds threshold.",
+                "severity": 2,
+                "enabled": true,
+                "scopes": [
+                  "[parameters('apiContainerAppId')]"
+                ],
+                "evaluationFrequency": "PT5M",
+                "windowSize": "PT10M",
+                "criteria": {
+                  "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+                  "allOf": [
+                    {
+                      "criterionType": "StaticThresholdCriterion",
+                      "name": "ApiCpuHigh",
+                      "metricName": "UsageNanoCores",
+                      "operator": "GreaterThan",
+                      "threshold": "[mul(parameters('alertCpuThresholdPercent'), 5000000)]",
+                      "timeAggregation": "Average"
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "actionGroupId": "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+              ]
+            },
+            {
+              "condition": "[parameters('enableAlerts')]",
+              "type": "Microsoft.Insights/metricAlerts",
+              "apiVersion": "2018-03-01",
+              "name": "[format('{0}-{1}-alert-api-memory', parameters('appPrefix'), parameters('environment'))]",
+              "location": "Global",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "description": "Triggers when rag-api working set memory exceeds threshold (relative to 1Gi default).",
+                "severity": 2,
+                "enabled": true,
+                "scopes": [
+                  "[parameters('apiContainerAppId')]"
+                ],
+                "evaluationFrequency": "PT5M",
+                "windowSize": "PT10M",
+                "criteria": {
+                  "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+                  "allOf": [
+                    {
+                      "criterionType": "StaticThresholdCriterion",
+                      "name": "ApiMemoryHigh",
+                      "metricName": "WorkingSetBytes",
+                      "operator": "GreaterThan",
+                      "threshold": "[mul(parameters('alertMemoryThresholdPercent'), 10737418)]",
+                      "timeAggregation": "Average"
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "actionGroupId": "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+              ]
+            },
+            {
+              "condition": "[parameters('enableAlerts')]",
+              "type": "Microsoft.Insights/metricAlerts",
+              "apiVersion": "2018-03-01",
+              "name": "[format('{0}-{1}-alert-ui-cpu', parameters('appPrefix'), parameters('environment'))]",
+              "location": "Global",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "description": "Triggers when rag-ui CPU utilization exceeds threshold.",
+                "severity": 2,
+                "enabled": true,
+                "scopes": [
+                  "[parameters('uiContainerAppId')]"
+                ],
+                "evaluationFrequency": "PT5M",
+                "windowSize": "PT10M",
+                "criteria": {
+                  "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+                  "allOf": [
+                    {
+                      "criterionType": "StaticThresholdCriterion",
+                      "name": "UiCpuHigh",
+                      "metricName": "UsageNanoCores",
+                      "operator": "GreaterThan",
+                      "threshold": "[mul(parameters('alertCpuThresholdPercent'), 5000000)]",
+                      "timeAggregation": "Average"
+                    }
+                  ]
+                },
+                "actions": [
+                  {
+                    "actionGroupId": "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+              ]
+            },
+            {
+              "condition": "[parameters('enableAlerts')]",
+              "type": "Microsoft.Insights/scheduledQueryRules",
+              "apiVersion": "2023-03-15-preview",
+              "name": "[format('{0}-{1}-alert-gemini-failures', parameters('appPrefix'), parameters('environment'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "description": "Triggers when Gemini llm_generation spans or outbound dependencies fail repeatedly.",
+                "severity": 1,
+                "enabled": true,
+                "evaluationFrequency": "PT5M",
+                "windowSize": "PT5M",
+                "scopes": [
+                  "[parameters('appInsightsId')]"
+                ],
+                "criteria": {
+                  "allOf": [
+                    {
+                      "query": "[format('AppDependencies | where (Name has \"llm_generation\" or Target has \"generativelanguage\") and Success == false | summarize failures = count() | where failures >= {0}', parameters('alertGeminiFailureThreshold'))]",
+                      "timeAggregation": "Count",
+                      "operator": "GreaterThan",
+                      "threshold": 0,
+                      "failingPeriods": {
+                        "numberOfEvaluationPeriods": 1,
+                        "minFailingPeriodsToAlert": 1
+                      }
+                    }
+                  ]
+                },
+                "actions": {
+                  "actionGroups": [
+                    "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+                  ]
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "actionGroupName": {
+              "type": "string",
+              "value": "[variables('actionGroupName')]"
+            },
+            "logAnalyticsWorkspaceId": {
+              "type": "string",
+              "value": "[parameters('logAnalyticsWorkspaceId')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/components', variables('appInsightsName'))]",
+        "[resourceId('Microsoft.OperationalInsights/workspaces', variables('logAnalyticsName'))]",
+        "[resourceId('Microsoft.App/containerApps', variables('apiAppName'))]",
+        "[resourceId('Microsoft.App/containerApps', variables('uiAppName'))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "acrLoginServer": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.ContainerRegistry/registries', variables('acrName')), '2023-07-01').loginServer]"
+    },
+    "keyVaultName": {
+      "type": "string",
+      "value": "[variables('keyVaultName')]"
+    },
+    "managedIdentityClientId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('managedIdentityName')), '2023-01-31').clientId]"
+    },
+    "apiInternalFqdn": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.App/containerApps', variables('apiAppName')), '2024-03-01').configuration.ingress.fqdn]"
+    },
+    "uiExternalUrl": {
+      "type": "string",
+      "value": "[format('https://{0}', reference(resourceId('Microsoft.App/containerApps', variables('uiAppName')), '2024-03-01').configuration.ingress.fqdn)]"
+    },
+    "frontendExternalUrl": {
+      "type": "string",
+      "value": "[format('https://{0}', reference(resourceId('Microsoft.App/containerApps', variables('frontendAppName')), '2024-03-01').configuration.ingress.fqdn)]"
+    },
+    "storageAccountName": {
+      "type": "string",
+      "value": "[variables('storageName')]"
+    },
+    "appInsightsName": {
+      "type": "string",
+      "value": "[variables('appInsightsName')]"
+    },
+    "actionGroupName": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('{0}-monitoring', variables('baseName'))), '2025-04-01').outputs.actionGroupName.value]"
+    }
+  }
+}

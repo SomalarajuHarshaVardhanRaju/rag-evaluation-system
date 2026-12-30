@@ -1,0 +1,48 @@
+# Phase 3: Free-Tier Google Cloud Run Dockerfile for FastAPI RAG Backend
+# - Reads PORT from Cloud Run runtime (defaults to 8080)
+# - Scale-to-zero friendly (no background daemons, no Redis, no paid DB)
+# - Bundles preloaded ~1.8 MB demo ChromaDB index so /ready succeeds immediately
+#   without re-embedding on cold starts. Runtime uploads are ephemeral on Cloud Run.
+# - Stores SQLite telemetry in writable /tmp/observability.db (ephemeral per instance).
+# - NEVER copies .env or any secret files.
+
+FROM python:3.10-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PORT=8080 \
+    OBSERVABILITY_DB_PATH=/tmp/observability.db \
+    PRICING_CONFIG_PATH=/app/config/pricing.json \
+    FEEDBACK_LOG_PATH=/tmp/api_feedback.jsonl \
+    AZURE_MONITOR_ENABLED=false \
+    OTEL_ENABLED=false \
+    ENABLE_API_DOCS=true \
+    CHROMA_PATH=/app/data/chroma_db
+
+WORKDIR /app
+
+RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
+
+COPY requirements.txt .
+RUN pip install --upgrade pip && pip install -r requirements.txt
+
+# Copy backend source, configs, saved evaluation reports, docs, and preloaded demo KB
+COPY src/ ./src/
+COPY config/ ./config/
+COPY reports/ ./reports/
+COPY docs/ ./docs/
+COPY data/chroma_db/ ./data/chroma_db/
+COPY data/documents/sample_employee_handbook.pdf ./data/documents/sample_employee_handbook.pdf
+
+RUN mkdir -p /app/data/observability /tmp \
+    && chown -R appuser:appgroup /app
+
+USER appuser
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
+    CMD python -c "import os, urllib.request; port = os.getenv('PORT', '8080'); urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=3)" || exit 1
+
+CMD ["sh", "-c", "exec uvicorn src.api:app --host 0.0.0.0 --port ${PORT:-8080}"]

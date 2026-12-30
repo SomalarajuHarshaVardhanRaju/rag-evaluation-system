@@ -1,0 +1,189 @@
+{
+  "baseline_report": "reports/baseline_ragas_evaluation_report.json",
+  "optimized_report": "reports/optimized_ragas_evaluation_report.json",
+  "baseline_timestamp_utc": "2026-12-29T17:33:19.249048+00:00",
+  "optimized_timestamp_utc": "2026-12-30T05:13:36.475453+00:00",
+  "evaluation_config": {
+    "ragas_version": "0.4.4",
+    "gemini_model": "gemini-3.5-flash-lite",
+    "embedding_model": "gemini-embedding-001",
+    "total_samples": 8,
+    "top_k": 3
+  },
+  "index_changes": {
+    "before_total_chunks": 12,
+    "before_unique_chunks": 6,
+    "after_total_chunks": 10,
+    "after_unique_chunks": 10,
+    "duplicate_chunks_after": 0,
+    "backup_directory": "data/chroma_db_backup_20261229_233122",
+    "retrieval_method_before": "Dense similarity search only (chunk_size=500, duplicates present)",
+    "retrieval_method_after": "Section-aware chunking (chunk_size=800, overlap=120) + SHA-256 deduplication + Glyph normalization + Hybrid Dense/BM25 + RRF (k=60) + Local Reranker"
+  },
+  "overall": {
+    "baseline": 0.7666,
+    "optimized": 0.9621,
+    "absolute_change": 0.1955,
+    "percent_change": 25.5,
+    "baseline_quality_band": "Good",
+    "optimized_quality_band": "Excellent",
+    "baseline_samples_with_errors": 1,
+    "optimized_samples_with_errors": 0
+  },
+  "metrics": {
+    "faithfulness": {
+      "baseline": 1.0,
+      "optimized": 1.0,
+      "absolute_change": 0.0,
+      "percent_change": 0.0,
+      "baseline_valid_count": 8,
+      "optimized_valid_count": 8
+    },
+    "answer_relevancy": {
+      "baseline": 0.7883,
+      "optimized": 0.8899,
+      "absolute_change": 0.1016,
+      "percent_change": 12.89,
+      "baseline_valid_count": 8,
+      "optimized_valid_count": 8
+    },
+    "context_precision": {
+      "baseline": 0.4583,
+      "optimized": 1.0,
+      "absolute_change": 0.5417,
+      "percent_change": 118.2,
+      "baseline_valid_count": 8,
+      "optimized_valid_count": 8
+    },
+    "context_recall": {
+      "baseline": 0.875,
+      "optimized": 1.0,
+      "absolute_change": 0.125,
+      "percent_change": 14.29,
+      "baseline_valid_count": 8,
+      "optimized_valid_count": 8
+    },
+    "answer_correctness": {
+      "baseline": 0.7115,
+      "optimized": 0.9208,
+      "absolute_change": 0.2093,
+      "percent_change": 29.42,
+      "baseline_valid_count": 7,
+      "optimized_valid_count": 8
+    }
+  },
+  "per_question": [
+    {
+      "id": "eval_001",
+      "category": "Annual Leave",
+      "question": "How many annual paid leave days do full-time employees receive, and how many unused days can be carried forward?",
+      "baseline_overall": 0.3253,
+      "optimized_overall": 0.9932,
+      "overall_change": 0.6679,
+      "baseline_answer_correctness": 0.1264,
+      "optimized_answer_correctness": 0.9979,
+      "baseline_context_precision": 0.0,
+      "optimized_context_precision": 1.0,
+      "baseline_context_recall": 0.5,
+      "optimized_context_recall": 1.0
+    },
+    {
+      "id": "eval_002",
+      "category": "Sick Leave",
+      "question": "How many sick leave days are provided annually, and when may HR request a medical certificate?",
+      "baseline_overall": 0.9638,
+      "optimized_overall": 0.9638,
+      "overall_change": 0.0,
+      "baseline_answer_correctness": 1.0,
+      "optimized_answer_correctness": 1.0,
+      "baseline_context_precision": 1.0,
+      "optimized_context_precision": 1.0,
+      "baseline_context_recall": 1.0,
+      "optimized_context_recall": 1.0
+    },
+    {
+      "id": "eval_003",
+      "category": "Work Hours",
+      "question": "What are the standard working hours and lunch break policy?",
+      "baseline_overall": 0.9452,
+      "optimized_overall": 0.9338,
+      "overall_change": -0.0114,
+      "baseline_answer_correctness": null,
+      "optimized_answer_correctness": 0.8388,
+      "baseline_context_precision": 1.0,
+      "optimized_context_precision": 1.0,
+      "baseline_context_recall": 1.0,
+      "optimized_context_recall": 1.0
+    },
+    {
+      "id": "eval_004",
+      "category": "Remote Work",
+      "question": "How many days per week can eligible employees work remotely, and what requirements apply?",
+      "baseline_overall": 0.6853,
+      "optimized_overall": 0.9718,
+      "overall_change": 0.2865,
+      "baseline_answer_correctness": 0.7323,
+      "optimized_answer_correctness": 0.9989,
+      "baseline_context_precision": 0.3333,
+      "optimized_context_precision": 1.0,
+      "baseline_context_recall": 0.5,
+      "optimized_context_recall": 1.0
+    },
+    {
+      "id": "eval_005",
+      "category": "Expense Reimbursement",
+      "question": "Within how many days must business expenses be submitted, and when are receipts required?",
+      "baseline_overall": 0.8678,
+      "optimized_overall": 0.9266,
+      "overall_change": 0.0588,
+      "baseline_answer_correctness": 0.4671,
+      "optimized_answer_correctness": 0.7329,
+      "baseline_context_precision": 1.0,
+      "optimized_context_precision": 1.0,
+      "baseline_context_recall": 1.0,
+      "optimized_context_recall": 1.0
+    },
+    {
+      "id": "eval_006",
+      "category": "Probation Period",
+      "question": "What is the standard probation period, and can it be extended?",
+      "baseline_overall": 0.7606,
+      "optimized_overall": 0.9585,
+      "overall_change": 0.1979,
+      "baseline_answer_correctness": 0.8195,
+      "optimized_answer_correctness": 0.8215,
+      "baseline_context_precision": 0.0,
+      "optimized_context_precision": 1.0,
+      "baseline_context_recall": 1.0,
+      "optimized_context_recall": 1.0
+    },
+    {
+      "id": "eval_007",
+      "category": "Information Security",
+      "question": "What are the information security rules regarding passwords, confidential documents, and security incidents?",
+      "baseline_overall": 0.8623,
+      "optimized_overall": 0.9956,
+      "overall_change": 0.1333,
+      "baseline_answer_correctness": 0.978,
+      "optimized_answer_correctness": 0.978,
+      "baseline_context_precision": 0.3333,
+      "optimized_context_precision": 1.0,
+      "baseline_context_recall": 1.0,
+      "optimized_context_recall": 1.0
+    },
+    {
+      "id": "eval_008",
+      "category": "Learning and Development",
+      "question": "What is the annual learning and development allowance, and what is the approval process?",
+      "baseline_overall": 0.7695,
+      "optimized_overall": 0.9537,
+      "overall_change": 0.1842,
+      "baseline_answer_correctness": 0.8571,
+      "optimized_answer_correctness": 0.998,
+      "baseline_context_precision": 0.0,
+      "optimized_context_precision": 1.0,
+      "baseline_context_recall": 1.0,
+      "optimized_context_recall": 1.0
+    }
+  ]
+}

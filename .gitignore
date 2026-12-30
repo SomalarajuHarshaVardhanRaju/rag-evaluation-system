@@ -1,0 +1,45 @@
+# Secrets & environment files (NEVER commit)
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+secrets/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python caches & artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+test-results/
+security-reports/
+
+# Local databases, backups, and runtime logs
+data/chroma_db_backup_*
+backups/
+data/observability/
+data/observability.db
+data/observability.db-wal
+data/observability.db-shm
+reports/*.log
+reports/api_feedback.jsonl
+*.log
+
+# Frontend dependencies & build outputs
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,7 @@
+﻿Question,Expected Answer,Generated Answer,Status,Score
+How many annual leave days do employees receive?,20 days,ChromaDB storage not found.,ERROR,0
+How many sick leave days are provided?,8 sick leave days,ChromaDB storage not found.,ERROR,0
+What are the working hours?,9:30 AM,ChromaDB storage not found.,ERROR,0
+How many days can employees work remotely?,2 days,ChromaDB storage not found.,ERROR,0
+What is the probation period?,6 months,ChromaDB storage not found.,ERROR,0
+What is the annual learning allowance?,"15,000",ChromaDB storage not found.,ERROR,0

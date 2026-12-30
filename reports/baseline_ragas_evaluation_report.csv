@@ -1,0 +1,192 @@
+﻿id,category,question,ground_truth,answer,sources,expected_contexts,retrieved_contexts,faithfulness,answer_relevancy,context_precision,context_recall,answer_correctness,overall_score,errors
+eval_001,Annual Leave,"How many annual paid leave days do full-time employees receive, and how many unused days can be carried forward?","Full-time employees receive 20 days of paid annual leave per calendar year, and unused annual leave may be carried forward up to a maximum of 5 days into the next calendar year.",I don't have enough information in the provided documents.,"sample_employee_handbook.pdf, Page 1","1. Annual Leave Policy
+Full-time employees receive 20 days of paid annual leave per calendar year. Annual leave should be requested through the HR portal at least five working days in advance. Leave approval depends on team workload and manager approval. Unused annual leave may be carried forward up to a maximum of 5 days into the next calendar year.","workload and manager approval. Unused annual leave may be carried forward up to a maximum of 5 days into
+the next calendar year.
+2. Sick Leave Policy
+Employees receive 8 days of paid sick leave per calendar year. If an employee is absent for more than two
+consecutive working days due to illness, HR may request a medical certificate. Sick leave should be reported
+to the manager as soon as practical.
+3. Work Hours and Attendance
+---
+workload and manager approval. Unused annual leave may be carried forward up to a maximum of 5 days into
+the next calendar year.
+2. Sick Leave Policy
+Employees receive 8 days of paid sick leave per calendar year. If an employee is absent for more than two
+consecutive working days due to illness, HR may request a medical certificate. Sick leave should be reported
+to the manager as soon as practical.
+3. Work Hours and Attendance
+---
+Requests must be submitted to the manager before enrollment and are subject to budget availability.
+Practice Questions
+1. How many paid annual leave days does a full-time employee receive? 2. How many sick leave days are
+provided annually? 3. What are the standard work hours? 4. How many remote work days may eligible
+employees use each week? 5. Within how many days must expenses be submitted? 6. What is the standard
+probation period? 7. What is the annual learning and development allowance?",1.0,0.0,0.0,0.5,0.1264,0.3253,
+eval_002,Sick Leave,"How many sick leave days are provided annually, and when may HR request a medical certificate?",Employees receive 8 days of paid sick leave per calendar year. HR may request a medical certificate if an employee is absent for more than two consecutive working days due to illness.,Employees receive 8 days of paid sick leave per calendar year. HR may request a medical certificate if an employee is absent for more than two consecutive working days due to illness.,"sample_employee_handbook.pdf, Page 1","2. Sick Leave Policy
+Employees receive 8 days of paid sick leave per calendar year. If an employee is absent for more than two consecutive working days due to illness, HR may request a medical certificate. Sick leave should be reported to the manager as soon as practical.","workload and manager approval. Unused annual leave may be carried forward up to a maximum of 5 days into
+the next calendar year.
+2. Sick Leave Policy
+Employees receive 8 days of paid sick leave per calendar year. If an employee is absent for more than two
+consecutive working days due to illness, HR may request a medical certificate. Sick leave should be reported
+to the manager as soon as practical.
+3. Work Hours and Attendance
+---
+workload and manager approval. Unused annual leave may be carried forward up to a maximum of 5 days into
+the next calendar year.
+2. Sick Leave Policy
+Employees receive 8 days of paid sick leave per calendar year. If an employee is absent for more than two
+consecutive working days due to illness, HR may request a medical certificate. Sick leave should be reported
+to the manager as soon as practical.
+3. Work Hours and Attendance
+---
+Requests must be submitted to the manager before enrollment and are subject to budget availability.
+Practice Questions
+1. How many paid annual leave days does a full-time employee receive? 2. How many sick leave days are
+provided annually? 3. What are the standard work hours? 4. How many remote work days may eligible
+employees use each week? 5. Within how many days must expenses be submitted? 6. What is the standard
+probation period? 7. What is the annual learning and development allowance?",1.0,0.8189,1.0,1.0,1.0,0.9638,
+eval_003,Work Hours,What are the standard working hours and lunch break policy?,"The standard work schedule is Monday through Friday, from 9:30 AM to 6:30 PM, with a one-hour lunch break. Flexible schedules require manager approval.","The standard work schedule is Monday through Friday, 9:30 AM to 6:30 PM, with a one-hour lunch break.","sample_employee_handbook.pdf, Page 1","3. Work Hours and Attendance
+The standard work schedule is Monday through Friday, 9:30 AM to 6:30 PM, with a one-hour lunch break. Employees are expected to record attendance using the company attendance system. Flexible schedules require manager approval.","to the manager as soon as practical.
+3. Work Hours and Attendance
+The standard work schedule is Monday through Friday, 9:30 AM to 6:30 PM, with a one-hour lunch break.
+Employees are expected to record attendance using the company attendance system. Flexible schedules
+require manager approval.
+4. Remote Work Policy
+Eligible employees may work remotely up to two days per week with prior manager approval. Employees must
+---
+to the manager as soon as practical.
+3. Work Hours and Attendance
+The standard work schedule is Monday through Friday, 9:30 AM to 6:30 PM, with a one-hour lunch break.
+Employees are expected to record attendance using the company attendance system. Flexible schedules
+require manager approval.
+4. Remote Work Policy
+Eligible employees may work remotely up to two days per week with prior manager approval. Employees must
+---
+workload and manager approval. Unused annual leave may be carried forward up to a maximum of 5 days into
+the next calendar year.
+2. Sick Leave Policy
+Employees receive 8 days of paid sick leave per calendar year. If an employee is absent for more than two
+consecutive working days due to illness, HR may request a medical certificate. Sick leave should be reported
+to the manager as soon as practical.
+3. Work Hours and Attendance",1.0,0.7809,1.0,1.0,,0.9452,answer_correctness: Server disconnected without sending a response.
+eval_004,Remote Work,"How many days per week can eligible employees work remotely, and what requirements apply?",Eligible employees may work remotely up to two days per week with prior manager approval. They must use company-approved devices and maintain confidentiality while working remotely.,"Eligible employees may work remotely up to two days per week, and this requires prior manager approval.","sample_employee_handbook.pdf, Page 1","4. Remote Work Policy
+Eligible employees may work remotely up to two days per week with prior manager approval. Employees must use company-approved devices and maintain confidentiality while working remotely. Some roles may require more frequent office attendance.","Requests must be submitted to the manager before enrollment and are subject to budget availability.
+Practice Questions
+1. How many paid annual leave days does a full-time employee receive? 2. How many sick leave days are
+provided annually? 3. What are the standard work hours? 4. How many remote work days may eligible
+employees use each week? 5. Within how many days must expenses be submitted? 6. What is the standard
+probation period? 7. What is the annual learning and development allowance?
+---
+Requests must be submitted to the manager before enrollment and are subject to budget availability.
+Practice Questions
+1. How many paid annual leave days does a full-time employee receive? 2. How many sick leave days are
+provided annually? 3. What are the standard work hours? 4. How many remote work days may eligible
+employees use each week? 5. Within how many days must expenses be submitted? 6. What is the standard
+probation period? 7. What is the annual learning and development allowance?
+---
+to the manager as soon as practical.
+3. Work Hours and Attendance
+The standard work schedule is Monday through Friday, 9:30 AM to 6:30 PM, with a one-hour lunch break.
+Employees are expected to record attendance using the company attendance system. Flexible schedules
+require manager approval.
+4. Remote Work Policy
+Eligible employees may work remotely up to two days per week with prior manager approval. Employees must",1.0,0.861,0.3333,0.5,0.7323,0.6853,
+eval_005,Expense Reimbursement,"Within how many days must business expenses be submitted, and when are receipts required?","Business expenses must be submitted through the expense portal within 30 days of the transaction. Receipts are required for expenses above ₹1,000, and manager approval is required before reimbursement is processed.","Business expenses must be submitted within 30 days of the transaction, and receipts are required for expenses above ■1,000.","sample_employee_handbook.pdf, Page 1","5. Expense Reimbursement
+Business expenses must be submitted through the expense portal within 30 days of the transaction. Receipts are required for expenses above ₹1,000. Manager approval is required before reimbursement is processed.","use company-approved devices and maintain confidentiality while working remotely. Some roles may require
+more frequent office attendance.
+5. Expense Reimbursement
+Business expenses must be submitted through the expense portal within 30 days of the transaction. Receipts
+are required for expenses above ■1,000. Manager approval is required before reimbursement is processed.
+6. Probation Period
+New employees generally serve a probation period of six months. During probation, performance and role
+---
+use company-approved devices and maintain confidentiality while working remotely. Some roles may require
+more frequent office attendance.
+5. Expense Reimbursement
+Business expenses must be submitted through the expense portal within 30 days of the transaction. Receipts
+are required for expenses above ■1,000. Manager approval is required before reimbursement is processed.
+6. Probation Period
+New employees generally serve a probation period of six months. During probation, performance and role
+---
+Requests must be submitted to the manager before enrollment and are subject to budget availability.
+Practice Questions
+1. How many paid annual leave days does a full-time employee receive? 2. How many sick leave days are
+provided annually? 3. What are the standard work hours? 4. How many remote work days may eligible
+employees use each week? 5. Within how many days must expenses be submitted? 6. What is the standard
+probation period? 7. What is the annual learning and development allowance?",1.0,0.8719,1.0,1.0,0.4671,0.8678,
+eval_006,Probation Period,"What is the standard probation period, and can it be extended?","New employees generally serve a probation period of six months. Performance and role suitability are reviewed by the manager and HR, and the probation period may be extended with written communication.","The standard probation period is six months. Yes, it may be extended with written communication.","sample_employee_handbook.pdf, Page 1","6. Probation Period
+New employees generally serve a probation period of six months. During probation, performance and role suitability are reviewed by the manager and HR. The probation period may be extended with written communication.","suitability are reviewed by the manager and HR. The probation period may be extended with written
+communication.
+7. Information Security
+Employees must not share passwords or API keys. Confidential company documents should be stored only in
+approved systems. Suspected security incidents must be reported to the IT security team immediately.
+8. Learning and Development
+Employees may request up to ■15,000 per calendar year for approved job-related courses or certifications.
+---
+suitability are reviewed by the manager and HR. The probation period may be extended with written
+communication.
+7. Information Security
+Employees must not share passwords or API keys. Confidential company documents should be stored only in
+approved systems. Suspected security incidents must be reported to the IT security team immediately.
+8. Learning and Development
+Employees may request up to ■15,000 per calendar year for approved job-related courses or certifications.
+---
+use company-approved devices and maintain confidentiality while working remotely. Some roles may require
+more frequent office attendance.
+5. Expense Reimbursement
+Business expenses must be submitted through the expense portal within 30 days of the transaction. Receipts
+are required for expenses above ■1,000. Manager approval is required before reimbursement is processed.
+6. Probation Period
+New employees generally serve a probation period of six months. During probation, performance and role",1.0,0.9837,0.0,1.0,0.8195,0.7606,
+eval_007,Information Security,"What are the information security rules regarding passwords, confidential documents, and security incidents?","Employees must not share passwords or API keys, confidential company documents should be stored only in approved systems, and suspected security incidents must be reported to the IT security team immediately.","Based on the provided context, the information security rules are:
+
+* **Passwords:** Employees must not share passwords or API keys.
+* **Confidential documents:** Confidential company documents should be stored only in approved systems.
+* **Security incidents:** Suspected security incidents must be reported to the IT security team immediately.","sample_employee_handbook.pdf, Page 1","7. Information Security
+Employees must not share passwords or API keys. Confidential company documents should be stored only in approved systems. Suspected security incidents must be reported to the IT security team immediately.","use company-approved devices and maintain confidentiality while working remotely. Some roles may require
+more frequent office attendance.
+5. Expense Reimbursement
+Business expenses must be submitted through the expense portal within 30 days of the transaction. Receipts
+are required for expenses above ■1,000. Manager approval is required before reimbursement is processed.
+6. Probation Period
+New employees generally serve a probation period of six months. During probation, performance and role
+---
+use company-approved devices and maintain confidentiality while working remotely. Some roles may require
+more frequent office attendance.
+5. Expense Reimbursement
+Business expenses must be submitted through the expense portal within 30 days of the transaction. Receipts
+are required for expenses above ■1,000. Manager approval is required before reimbursement is processed.
+6. Probation Period
+New employees generally serve a probation period of six months. During probation, performance and role
+---
+suitability are reviewed by the manager and HR. The probation period may be extended with written
+communication.
+7. Information Security
+Employees must not share passwords or API keys. Confidential company documents should be stored only in
+approved systems. Suspected security incidents must be reported to the IT security team immediately.
+8. Learning and Development
+Employees may request up to ■15,000 per calendar year for approved job-related courses or certifications.",1.0,1.0,0.3333,1.0,0.978,0.8623,
+eval_008,Learning and Development,"What is the annual learning and development allowance, and what is the approval process?","Employees may request up to ₹15,000 per calendar year for approved job-related courses or certifications. Requests must be submitted to the manager before enrollment and are subject to budget availability.","Based on the provided context, the annual learning and development allowance is up to ■15,000 per calendar year for approved job-related courses or certifications. 
+
+Regarding the approval process, requests must be submitted to the manager before enrollment, are subject to budget availability, and suitability is reviewed by the manager and HR.","sample_employee_handbook.pdf, Page 1","8. Learning and Development
+Employees may request up to ₹15,000 per calendar year for approved job-related courses or certifications. Requests must be submitted to the manager before enrollment and are subject to budget availability.","Requests must be submitted to the manager before enrollment and are subject to budget availability.
+Practice Questions
+1. How many paid annual leave days does a full-time employee receive? 2. How many sick leave days are
+provided annually? 3. What are the standard work hours? 4. How many remote work days may eligible
+employees use each week? 5. Within how many days must expenses be submitted? 6. What is the standard
+probation period? 7. What is the annual learning and development allowance?
+---
+Requests must be submitted to the manager before enrollment and are subject to budget availability.
+Practice Questions
+1. How many paid annual leave days does a full-time employee receive? 2. How many sick leave days are
+provided annually? 3. What are the standard work hours? 4. How many remote work days may eligible
+employees use each week? 5. Within how many days must expenses be submitted? 6. What is the standard
+probation period? 7. What is the annual learning and development allowance?
+---
+suitability are reviewed by the manager and HR. The probation period may be extended with written
+communication.
+7. Information Security
+Employees must not share passwords or API keys. Confidential company documents should be stored only in
+approved systems. Suspected security incidents must be reported to the IT security team immediately.
+8. Learning and Development
+Employees may request up to ■15,000 per calendar year for approved job-related courses or certifications.",1.0,0.9903,0.0,1.0,0.8571,0.7695,

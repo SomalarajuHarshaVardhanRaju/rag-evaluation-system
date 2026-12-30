@@ -1,0 +1,21 @@
+langchain
+langchain-google-genai
+langchain-community
+langchain-chroma
+langchain-text-splitters
+ragas
+pypdf
+python-dotenv
+streamlit
+fastapi
+uvicorn
+pandas
+httpx
+pytest
+tiktoken
+opentelemetry-api
+opentelemetry-sdk
+opentelemetry-instrumentation-fastapi
+prometheus-client
+# Optional Azure Application Insights OpenTelemetry exporter (Module 24)
+azure-monitor-opentelemetry-exporter

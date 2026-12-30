@@ -1,0 +1,91 @@
+// Module 24: Azure Log Analytics / Application Insights KQL Queries
+// Privacy note: None of these queries select raw prompts, answers, API keys,
+// or confidential retrieved document contents.
+
+// ------------------------------------------------------------------
+// 1. API Request Analysis (volume, success rate, status breakdown)
+// ------------------------------------------------------------------
+AppRequests
+| where TimeGenerated > ago(24h)
+| summarize
+    TotalRequests = count(),
+    Succeeded = countif(Success == true),
+    Errors4xx = countif(toint(ResultCode) >= 400 and toint(ResultCode) < 500),
+    Errors5xx = countif(toint(ResultCode) >= 500),
+    SuccessRatePct = round(todouble(countif(Success == true)) * 100.0 / count(), 2)
+  by Name, bin(TimeGenerated, 1h)
+| order by TimeGenerated desc, TotalRequests desc;
+
+// ------------------------------------------------------------------
+// 2. Latency Percentiles (Avg, P50, P95, P99 by endpoint)
+// ------------------------------------------------------------------
+AppRequests
+| where TimeGenerated > ago(24h) and Name has "/api/v1/"
+| summarize
+    RequestCount = count(),
+    AvgMs = round(avg(DurationMs), 2),
+    P50Ms = round(percentile(DurationMs, 50), 2),
+    P95Ms = round(percentile(DurationMs, 95), 2),
+    P99Ms = round(percentile(DurationMs, 99), 2)
+  by Name
+| order by P95Ms desc;
+
+// ------------------------------------------------------------------
+// 3. Exception & Failure Analysis (sanitized metadata only)
+// ------------------------------------------------------------------
+AppExceptions
+| where TimeGenerated > ago(24h)
+| summarize
+    Occurrences = count(),
+    AffectedOperations = dcount(OperationId),
+    LastSeen = max(TimeGenerated)
+  by ExceptionType, ProblemId, OperationName
+| order by Occurrences desc;
+
+// ------------------------------------------------------------------
+// 4. End-to-End Request Correlation (by rag.request_id)
+// ------------------------------------------------------------------
+// Replace "<REQUEST_ID>" with the X-Request-ID header from any API response.
+let targetRequestId = "<REQUEST_ID>";
+union
+    (AppRequests | project TimeGenerated, Type="Request", Name, DurationMs, Success, ResultCode, OperationId, Properties),
+    (AppDependencies | project TimeGenerated, Type="Dependency", Name, DurationMs, Success, ResultCode, OperationId, Properties),
+    (AppExceptions | project TimeGenerated, Type="Exception", Name=ExceptionType, DurationMs=real(null), Success=false, ResultCode="", OperationId, Properties)
+| where TimeGenerated > ago(7d)
+| where tostring(Properties["rag.request_id"]) == targetRequestId
+| project TimeGenerated, Type, Name, DurationMs, Success, ResultCode, OperationId
+| order by TimeGenerated asc;
+
+// ------------------------------------------------------------------
+// 5. Gemini Dependency Errors & Latency
+// ------------------------------------------------------------------
+AppDependencies
+| where TimeGenerated > ago(24h)
+| where Name has "llm_generation" or Target has "generativelanguage"
+| summarize
+    Calls = count(),
+    Failures = countif(Success == false),
+    FailureRatePct = round(todouble(countif(Success == false)) * 100.0 / count(), 2),
+    AvgMs = round(avg(DurationMs), 2),
+    P95Ms = round(percentile(DurationMs, 95), 2)
+  by Name, bin(TimeGenerated, 1h)
+| order by TimeGenerated desc;
+
+// ------------------------------------------------------------------
+// 6. Container App Console Errors & Restarts (JSON logs)
+// ------------------------------------------------------------------
+ContainerAppConsoleLogs_CL
+| where TimeGenerated > ago(24h)
+| where ContainerAppName_s in ("rag-api", "rag-ui")
+| extend parsed = parse_json(Log_s)
+| where tostring(parsed.level) in ("ERROR", "WARNING") or Log_s has "circuit_breaker"
+| project
+    TimeGenerated,
+    ContainerAppName_s,
+    Level = tostring(parsed.level),
+    Event = tostring(parsed.message),
+    RequestId = tostring(parsed.request_id),
+    StatusCode = toint(parsed.status_code),
+    LatencyMs = todouble(parsed.latency_ms)
+| order by TimeGenerated desc
+| take 100;

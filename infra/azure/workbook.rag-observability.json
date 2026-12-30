@@ -1,0 +1,103 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# RAG Evaluation System — Azure Observability Workbook\n\n**Collected live via Application Insights OTel (`src/tracing.py`):** API availability, request volume, HTTP status breakdown, P50/P95/P99 latency, exceptions, and Gemini dependency (`llm_generation`) errors.\n\n**Tracked locally today (require custom Azure Monitor metric exporter if needed in Workbook):** Token usage (`input`/`output`/`actual` vs `estimated`), estimated USD cost (`config/pricing.json`), and RAGAS evaluation scores (`reports/optimized_ragas_evaluation_report.json`). View those immediately in the Streamlit Observability Dashboard (`app.py` / `src/dashboard.py`) or scrape `GET /metrics` with Azure Monitor managed Prometheus."
+      },
+      "name": "header"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "timerange-param",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "type": 4,
+            "value": { "durationMs": 86400000 },
+            "typeSettings": {
+              "selectableValues": [
+                { "durationMs": 3600000 },
+                { "durationMs": 86400000 },
+                { "durationMs": 604800000 },
+                { "durationMs": 2592000000 }
+              ]
+            }
+          }
+        ]
+      },
+      "name": "parameters"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppRequests | summarize Total=count(), AvailabilityPct=round(todouble(countif(Success==true))*100.0/count(), 2), P50Ms=round(percentile(DurationMs,50),1), P95Ms=round(percentile(DurationMs,95),1), P99Ms=round(percentile(DurationMs,99),1), Errors5xx=countif(toint(ResultCode)>=500)",
+        "size": 4,
+        "title": "API Availability, Volume & Latency KPIs (Collected)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "visualization": "tiles"
+      },
+      "name": "kpi-tiles"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppRequests | summarize Requests=count(), Errors=countif(Success==false) by bin(TimeGenerated, 15m) | order by TimeGenerated asc",
+        "size": 0,
+        "title": "Request Volume & Errors Over Time (Collected)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "visualization": "timechart"
+      },
+      "name": "request-volume-chart"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppRequests | where Name has '/api/v1/' | summarize P50=percentile(DurationMs,50), P95=percentile(DurationMs,95), P99=percentile(DurationMs,99) by bin(TimeGenerated, 15m) | order by TimeGenerated asc",
+        "size": 0,
+        "title": "API Latency Percentiles Over Time (Collected)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "visualization": "linechart"
+      },
+      "name": "latency-chart"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppDependencies | where Name has 'llm_generation' or Target has 'generativelanguage' | summarize Calls=count(), Failures=countif(Success==false), AvgMs=round(avg(DurationMs),1), P95Ms=round(percentile(DurationMs,95),1) by Name | order by Calls desc",
+        "size": 0,
+        "title": "Gemini Dependency Health (Collected)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "visualization": "table"
+      },
+      "name": "gemini-dependencies"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppExceptions | summarize Count=count() by ExceptionType, ProblemId | order by Count desc | take 20",
+        "size": 0,
+        "title": "Top Exceptions (Collected, Sanitized)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "visualization": "table"
+      },
+      "name": "top-exceptions"
+    }
+  ],
+  "styleSettings": {},
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

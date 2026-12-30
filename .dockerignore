@@ -1,0 +1,43 @@
+# Secrets & environment files (NEVER include in Docker images)
+.env
+.env.*
+*.env
+*.pem
+*.key
+secrets/
+
+# Virtual environments & caches
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Git & editor files
+.git/
+.github/
+.gitignore
+.vscode/
+.idea/
+
+# Local data backups, databases, logs, and runtime feedback (mount at runtime)
+data/chroma_db/
+data/chroma_db_backup_*
+backups/
+data/observability/
+data/observability.db*
+reports/*.log
+reports/api_feedback.jsonl
+*.log
+
+# Frontend build dependencies (built in its own Dockerfile)
+frontend/node_modules/
+frontend/dist/
+
+# Tests & notebooks (not needed in runtime image)
+tests/
+notebooks/
+*.ipynb

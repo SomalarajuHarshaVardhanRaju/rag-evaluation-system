@@ -1,0 +1,58 @@
+name: Vercel Frontend CI
+
+on:
+  push:
+    branches:
+      - main
+      - development
+    paths:
+      - "frontend/**"
+      - ".github/workflows/vercel-ci.yml"
+  pull_request:
+    branches:
+      - main
+      - development
+    paths:
+      - "frontend/**"
+      - ".github/workflows/vercel-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-frontend:
+    name: Build, Lint & Test React Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Production build (TypeScript + Vite)
+        env:
+          # Never inject secrets here; configure VITE_API_BASE_URL in Vercel project settings.
+          VITE_API_BASE_URL: https://example-placeholder.invalid
+        run: npm run build
+
+      - name: Lint with ESLint
+        run: npm run lint
+
+      - name: Run unit tests (Vitest)
+        run: npm run test

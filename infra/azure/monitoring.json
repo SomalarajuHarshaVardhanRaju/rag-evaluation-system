@@ -1,0 +1,482 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.50.24.23643",
+      "templateHash": "9051606512513901935"
+    }
+  },
+  "parameters": {
+    "environment": {
+      "type": "string",
+      "metadata": {
+        "description": "Deployment environment name (dev, staging, prod)."
+      }
+    },
+    "location": {
+      "type": "string",
+      "metadata": {
+        "description": "Azure region for monitoring resources."
+      }
+    },
+    "appPrefix": {
+      "type": "string",
+      "defaultValue": "rageval",
+      "metadata": {
+        "description": "Short project prefix for resource names."
+      }
+    },
+    "logAnalyticsWorkspaceId": {
+      "type": "string",
+      "metadata": {
+        "description": "Resource ID of the existing Log Analytics Workspace."
+      }
+    },
+    "appInsightsId": {
+      "type": "string",
+      "metadata": {
+        "description": "Resource ID of the existing Application Insights component."
+      }
+    },
+    "apiContainerAppId": {
+      "type": "string",
+      "metadata": {
+        "description": "Resource ID of the rag-api Container App."
+      }
+    },
+    "uiContainerAppId": {
+      "type": "string",
+      "metadata": {
+        "description": "Resource ID of the rag-ui Container App."
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Resource tags."
+      }
+    },
+    "alertEmailReceivers": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "List of email addresses for alert notifications (NO hardcoded defaults)."
+      }
+    },
+    "alertWebhookUrl": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional webhook URI for alert notifications (Slack/Teams/PagerDuty proxy)."
+      }
+    },
+    "enableAlerts": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Enable or disable scheduled/metric alert rules."
+      }
+    },
+    "alert5xxThresholdPercent": {
+      "type": "int",
+      "defaultValue": 5,
+      "metadata": {
+        "description": "HTTP 5xx error rate threshold percentage."
+      }
+    },
+    "alertLatencyP95Ms": {
+      "type": "int",
+      "defaultValue": 3000,
+      "metadata": {
+        "description": "High API P95 latency threshold in milliseconds."
+      }
+    },
+    "alertRestartThreshold": {
+      "type": "int",
+      "defaultValue": 2,
+      "metadata": {
+        "description": "Container restart count threshold over 15 minutes."
+      }
+    },
+    "alertCpuThresholdPercent": {
+      "type": "int",
+      "defaultValue": 80,
+      "metadata": {
+        "description": "CPU utilization threshold percentage for Container Apps."
+      }
+    },
+    "alertMemoryThresholdPercent": {
+      "type": "int",
+      "defaultValue": 80,
+      "metadata": {
+        "description": "Memory utilization threshold percentage for Container Apps."
+      }
+    },
+    "alertGeminiFailureThreshold": {
+      "type": "int",
+      "defaultValue": 3,
+      "metadata": {
+        "description": "Gemini dependency / llm_generation failure count threshold over 5 minutes."
+      }
+    }
+  },
+  "variables": {
+    "copy": [
+      {
+        "name": "emailReceivers",
+        "count": "[length(parameters('alertEmailReceivers'))]",
+        "input": {
+          "name": "[format('email-receiver-{0}', copyIndex('emailReceivers'))]",
+          "emailAddress": "[parameters('alertEmailReceivers')[copyIndex('emailReceivers')]]",
+          "useCommonAlertSchema": true
+        }
+      }
+    ],
+    "actionGroupName": "[format('{0}-{1}-ag', parameters('appPrefix'), parameters('environment'))]",
+    "webhookReceivers": "[if(empty(parameters('alertWebhookUrl')), createArray(), createArray(createObject('name', 'webhook-receiver-0', 'serviceUri', parameters('alertWebhookUrl'), 'useCommonAlertSchema', true())))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Insights/actionGroups",
+      "apiVersion": "2023-01-01",
+      "name": "[variables('actionGroupName')]",
+      "location": "Global",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "groupShortName": "[take(format('{0}{1}', parameters('appPrefix'), parameters('environment')), 12)]",
+        "enabled": true,
+        "emailReceivers": "[variables('emailReceivers')]",
+        "webhookReceivers": "[variables('webhookReceivers')]"
+      }
+    },
+    {
+      "condition": "[parameters('enableAlerts')]",
+      "type": "Microsoft.Insights/scheduledQueryRules",
+      "apiVersion": "2023-03-15-preview",
+      "name": "[format('{0}-{1}-alert-5xx-rate', parameters('appPrefix'), parameters('environment'))]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "description": "Triggers when HTTP 5xx error rate exceeds configured percentage over 5 minutes.",
+        "severity": 1,
+        "enabled": true,
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT5M",
+        "scopes": [
+          "[parameters('appInsightsId')]"
+        ],
+        "criteria": {
+          "allOf": [
+            {
+              "query": "[format('AppRequests | summarize total = count(), errors = countif(toint(ResultCode) >= 500) | extend errorRate = iff(total > 0, todouble(errors) * 100.0 / total, 0.0) | where errorRate > {0}', parameters('alert5xxThresholdPercent'))]",
+              "timeAggregation": "Count",
+              "operator": "GreaterThan",
+              "threshold": 0,
+              "failingPeriods": {
+                "numberOfEvaluationPeriods": 1,
+                "minFailingPeriodsToAlert": 1
+              }
+            }
+          ]
+        },
+        "actions": {
+          "actionGroups": [
+            "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+      ]
+    },
+    {
+      "condition": "[parameters('enableAlerts')]",
+      "type": "Microsoft.Insights/scheduledQueryRules",
+      "apiVersion": "2023-03-15-preview",
+      "name": "[format('{0}-{1}-alert-high-latency-p95', parameters('appPrefix'), parameters('environment'))]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "description": "Triggers when API P95 latency exceeds configured millisecond threshold over 5 minutes.",
+        "severity": 2,
+        "enabled": true,
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT5M",
+        "scopes": [
+          "[parameters('appInsightsId')]"
+        ],
+        "criteria": {
+          "allOf": [
+            {
+              "query": "[format('AppRequests | where Name has \"/api/v1/\" | summarize p95 = percentile(DurationMs, 95) | where p95 > {0}', parameters('alertLatencyP95Ms'))]",
+              "timeAggregation": "Count",
+              "operator": "GreaterThan",
+              "threshold": 0,
+              "failingPeriods": {
+                "numberOfEvaluationPeriods": 2,
+                "minFailingPeriodsToAlert": 2
+              }
+            }
+          ]
+        },
+        "actions": {
+          "actionGroups": [
+            "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+      ]
+    },
+    {
+      "condition": "[parameters('enableAlerts')]",
+      "type": "Microsoft.Insights/metricAlerts",
+      "apiVersion": "2018-03-01",
+      "name": "[format('{0}-{1}-alert-api-restarts', parameters('appPrefix'), parameters('environment'))]",
+      "location": "Global",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "description": "Triggers when rag-api restarts exceed threshold over 15 minutes.",
+        "severity": 1,
+        "enabled": true,
+        "scopes": [
+          "[parameters('apiContainerAppId')]"
+        ],
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT15M",
+        "criteria": {
+          "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+          "allOf": [
+            {
+              "criterionType": "StaticThresholdCriterion",
+              "name": "RestartCountHigh",
+              "metricName": "RestartCount",
+              "operator": "GreaterThan",
+              "threshold": "[parameters('alertRestartThreshold')]",
+              "timeAggregation": "Total"
+            }
+          ]
+        },
+        "actions": [
+          {
+            "actionGroupId": "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+          }
+        ]
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+      ]
+    },
+    {
+      "condition": "[parameters('enableAlerts')]",
+      "type": "Microsoft.Insights/scheduledQueryRules",
+      "apiVersion": "2023-03-15-preview",
+      "name": "[format('{0}-{1}-alert-api-availability', parameters('appPrefix'), parameters('environment'))]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "description": "Triggers when API readiness/health probes fail or stop reporting.",
+        "severity": 0,
+        "enabled": true,
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT5M",
+        "scopes": [
+          "[parameters('appInsightsId')]"
+        ],
+        "criteria": {
+          "allOf": [
+            {
+              "query": "AppRequests | where Name has \"/health\" or Name has \"/ready\" | summarize total = count(), failed = countif(Success == false) | where failed > 0 or total == 0",
+              "timeAggregation": "Count",
+              "operator": "GreaterThan",
+              "threshold": 0,
+              "failingPeriods": {
+                "numberOfEvaluationPeriods": 1,
+                "minFailingPeriodsToAlert": 1
+              }
+            }
+          ]
+        },
+        "actions": {
+          "actionGroups": [
+            "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+      ]
+    },
+    {
+      "condition": "[parameters('enableAlerts')]",
+      "type": "Microsoft.Insights/metricAlerts",
+      "apiVersion": "2018-03-01",
+      "name": "[format('{0}-{1}-alert-api-cpu', parameters('appPrefix'), parameters('environment'))]",
+      "location": "Global",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "description": "Triggers when rag-api CPU utilization exceeds threshold.",
+        "severity": 2,
+        "enabled": true,
+        "scopes": [
+          "[parameters('apiContainerAppId')]"
+        ],
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT10M",
+        "criteria": {
+          "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+          "allOf": [
+            {
+              "criterionType": "StaticThresholdCriterion",
+              "name": "ApiCpuHigh",
+              "metricName": "UsageNanoCores",
+              "operator": "GreaterThan",
+              "threshold": "[mul(parameters('alertCpuThresholdPercent'), 5000000)]",
+              "timeAggregation": "Average"
+            }
+          ]
+        },
+        "actions": [
+          {
+            "actionGroupId": "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+          }
+        ]
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+      ]
+    },
+    {
+      "condition": "[parameters('enableAlerts')]",
+      "type": "Microsoft.Insights/metricAlerts",
+      "apiVersion": "2018-03-01",
+      "name": "[format('{0}-{1}-alert-api-memory', parameters('appPrefix'), parameters('environment'))]",
+      "location": "Global",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "description": "Triggers when rag-api working set memory exceeds threshold (relative to 1Gi default).",
+        "severity": 2,
+        "enabled": true,
+        "scopes": [
+          "[parameters('apiContainerAppId')]"
+        ],
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT10M",
+        "criteria": {
+          "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+          "allOf": [
+            {
+              "criterionType": "StaticThresholdCriterion",
+              "name": "ApiMemoryHigh",
+              "metricName": "WorkingSetBytes",
+              "operator": "GreaterThan",
+              "threshold": "[mul(parameters('alertMemoryThresholdPercent'), 10737418)]",
+              "timeAggregation": "Average"
+            }
+          ]
+        },
+        "actions": [
+          {
+            "actionGroupId": "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+          }
+        ]
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+      ]
+    },
+    {
+      "condition": "[parameters('enableAlerts')]",
+      "type": "Microsoft.Insights/metricAlerts",
+      "apiVersion": "2018-03-01",
+      "name": "[format('{0}-{1}-alert-ui-cpu', parameters('appPrefix'), parameters('environment'))]",
+      "location": "Global",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "description": "Triggers when rag-ui CPU utilization exceeds threshold.",
+        "severity": 2,
+        "enabled": true,
+        "scopes": [
+          "[parameters('uiContainerAppId')]"
+        ],
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT10M",
+        "criteria": {
+          "odata.type": "Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria",
+          "allOf": [
+            {
+              "criterionType": "StaticThresholdCriterion",
+              "name": "UiCpuHigh",
+              "metricName": "UsageNanoCores",
+              "operator": "GreaterThan",
+              "threshold": "[mul(parameters('alertCpuThresholdPercent'), 5000000)]",
+              "timeAggregation": "Average"
+            }
+          ]
+        },
+        "actions": [
+          {
+            "actionGroupId": "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+          }
+        ]
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+      ]
+    },
+    {
+      "condition": "[parameters('enableAlerts')]",
+      "type": "Microsoft.Insights/scheduledQueryRules",
+      "apiVersion": "2023-03-15-preview",
+      "name": "[format('{0}-{1}-alert-gemini-failures', parameters('appPrefix'), parameters('environment'))]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "properties": {
+        "description": "Triggers when Gemini llm_generation spans or outbound dependencies fail repeatedly.",
+        "severity": 1,
+        "enabled": true,
+        "evaluationFrequency": "PT5M",
+        "windowSize": "PT5M",
+        "scopes": [
+          "[parameters('appInsightsId')]"
+        ],
+        "criteria": {
+          "allOf": [
+            {
+              "query": "[format('AppDependencies | where (Name has \"llm_generation\" or Target has \"generativelanguage\") and Success == false | summarize failures = count() | where failures >= {0}', parameters('alertGeminiFailureThreshold'))]",
+              "timeAggregation": "Count",
+              "operator": "GreaterThan",
+              "threshold": 0,
+              "failingPeriods": {
+                "numberOfEvaluationPeriods": 1,
+                "minFailingPeriodsToAlert": 1
+              }
+            }
+          ]
+        },
+        "actions": {
+          "actionGroups": [
+            "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Insights/actionGroups', variables('actionGroupName'))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "actionGroupName": {
+      "type": "string",
+      "value": "[variables('actionGroupName')]"
+    },
+    "logAnalyticsWorkspaceId": {
+      "type": "string",
+      "value": "[parameters('logAnalyticsWorkspaceId')]"
+    }
+  }
+}

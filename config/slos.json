@@ -1,0 +1,36 @@
+{
+  "_comment": "Configurable Service Level Objectives (SLOs) for the RAG Evaluation System. Adjust targets based on production traffic, latency expectations, and business tolerance.",
+  "window_days": 30,
+  "slos": {
+    "api_availability": {
+      "description": "Percentage of HTTP requests not returning HTTP 5xx.",
+      "unit": "ratio",
+      "comparator": ">=",
+      "target": 0.995
+    },
+    "http_5xx_error_rate": {
+      "description": "Percentage of HTTP requests returning HTTP 5xx.",
+      "unit": "ratio",
+      "comparator": "<=",
+      "target": 0.005
+    },
+    "p95_request_latency_ms": {
+      "description": "95th percentile end-to-end latency across /api/v1/* requests.",
+      "unit": "ms",
+      "comparator": "<=",
+      "target": 3000.0
+    },
+    "rag_response_success_rate": {
+      "description": "Percentage of /api/v1/query and /api/v1/chat requests returning HTTP 200.",
+      "unit": "ratio",
+      "comparator": ">=",
+      "target": 0.99
+    },
+    "gemini_dependency_success_rate": {
+      "description": "Percentage of llm_generation trace spans completing with status OK.",
+      "unit": "ratio",
+      "comparator": ">=",
+      "target": 0.99
+    }
+  }
+}

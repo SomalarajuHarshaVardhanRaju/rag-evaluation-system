@@ -1,0 +1,39 @@
+# Strict exclusions for Cloud Run image build context.
+# Allows data/chroma_db/ and data/documents/sample_employee_handbook.pdf ONLY
+# for the preloaded ~1.8 MB demo knowledge base. NEVER copies secrets or backups.
+
+.env
+.env.*
+*.env
+*.pem
+*.key
+secrets/
+
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+.git/
+.github/
+.gitignore
+.vscode/
+.idea/
+
+data/chroma_db_backup_*
+backups/
+data/observability/
+data/observability.db*
+reports/*.log
+reports/api_feedback.jsonl
+*.log
+
+frontend/
+tests/
+notebooks/
+*.ipynb
+infra/

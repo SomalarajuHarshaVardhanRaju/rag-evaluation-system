@@ -1,0 +1,127 @@
+﻿id,category,question,ground_truth,answer,sources,expected_contexts,retrieved_contexts,faithfulness,answer_relevancy,context_precision,context_recall,answer_correctness,overall_score,errors
+eval_001,Annual Leave,"How many annual paid leave days do full-time employees receive, and how many unused days can be carried forward?","Full-time employees receive 20 days of paid annual leave per calendar year, and unused annual leave may be carried forward up to a maximum of 5 days into the next calendar year.","Full-time employees receive 20 days of paid annual leave per calendar year, and a maximum of 5 unused days may be carried forward into the next calendar year.","sample_employee_handbook.pdf, Page 1","1. Annual Leave Policy
+Full-time employees receive 20 days of paid annual leave per calendar year. Annual leave should be requested through the HR portal at least five working days in advance. Leave approval depends on team workload and manager approval. Unused annual leave may be carried forward up to a maximum of 5 days into the next calendar year.","1. Annual Leave Policy
+Full-time employees receive 20 days of paid annual leave per calendar year. Annual leave should be
+requested through the HR portal at least five working days in advance. Leave approval depends on team
+workload and manager approval. Unused annual leave may be carried forward up to a maximum of 5 days into
+the next calendar year.
+---
+2. Sick Leave Policy
+Employees receive 8 days of paid sick leave per calendar year. If an employee is absent for more than two
+consecutive working days due to illness, HR may request a medical certificate. Sick leave should be reported
+to the manager as soon as practical.
+---
+4. Remote Work Policy
+Eligible employees may work remotely up to two days per week with prior manager approval. Employees must
+use company-approved devices and maintain confidentiality while working remotely. Some roles may require
+more frequent office attendance.",1.0,0.9681,1.0,1.0,0.9979,0.9932,
+eval_002,Sick Leave,"How many sick leave days are provided annually, and when may HR request a medical certificate?",Employees receive 8 days of paid sick leave per calendar year. HR may request a medical certificate if an employee is absent for more than two consecutive working days due to illness.,Employees receive 8 days of paid sick leave per calendar year. HR may request a medical certificate if an employee is absent for more than two consecutive working days due to illness.,"sample_employee_handbook.pdf, Page 1","2. Sick Leave Policy
+Employees receive 8 days of paid sick leave per calendar year. If an employee is absent for more than two consecutive working days due to illness, HR may request a medical certificate. Sick leave should be reported to the manager as soon as practical.","2. Sick Leave Policy
+Employees receive 8 days of paid sick leave per calendar year. If an employee is absent for more than two
+consecutive working days due to illness, HR may request a medical certificate. Sick leave should be reported
+to the manager as soon as practical.
+---
+1. Annual Leave Policy
+Full-time employees receive 20 days of paid annual leave per calendar year. Annual leave should be
+requested through the HR portal at least five working days in advance. Leave approval depends on team
+workload and manager approval. Unused annual leave may be carried forward up to a maximum of 5 days into
+the next calendar year.
+---
+6. Probation Period
+New employees generally serve a probation period of six months. During probation, performance and role
+suitability are reviewed by the manager and HR. The probation period may be extended with written
+communication.",1.0,0.8189,1.0,1.0,1.0,0.9638,
+eval_003,Work Hours,What are the standard working hours and lunch break policy?,"The standard work schedule is Monday through Friday, from 9:30 AM to 6:30 PM, with a one-hour lunch break. Flexible schedules require manager approval.","The standard work schedule is Monday through Friday, 9:30 AM to 6:30 PM, with a one-hour lunch break.","sample_employee_handbook.pdf, Page 1","3. Work Hours and Attendance
+The standard work schedule is Monday through Friday, 9:30 AM to 6:30 PM, with a one-hour lunch break. Employees are expected to record attendance using the company attendance system. Flexible schedules require manager approval.","3. Work Hours and Attendance
+The standard work schedule is Monday through Friday, 9:30 AM to 6:30 PM, with a one-hour lunch break.
+Employees are expected to record attendance using the company attendance system. Flexible schedules
+require manager approval.
+---
+4. Remote Work Policy
+Eligible employees may work remotely up to two days per week with prior manager approval. Employees must
+use company-approved devices and maintain confidentiality while working remotely. Some roles may require
+more frequent office attendance.
+---
+1. Annual Leave Policy
+Full-time employees receive 20 days of paid annual leave per calendar year. Annual leave should be
+requested through the HR portal at least five working days in advance. Leave approval depends on team
+workload and manager approval. Unused annual leave may be carried forward up to a maximum of 5 days into
+the next calendar year.",1.0,0.8303,1.0,1.0,0.8388,0.9338,
+eval_004,Remote Work,"How many days per week can eligible employees work remotely, and what requirements apply?",Eligible employees may work remotely up to two days per week with prior manager approval. They must use company-approved devices and maintain confidentiality while working remotely.,"Eligible employees may work remotely up to two days per week with prior manager approval. Additionally, they must use company-approved devices and maintain confidentiality while working remotely.","sample_employee_handbook.pdf, Page 1","4. Remote Work Policy
+Eligible employees may work remotely up to two days per week with prior manager approval. Employees must use company-approved devices and maintain confidentiality while working remotely. Some roles may require more frequent office attendance.","4. Remote Work Policy
+Eligible employees may work remotely up to two days per week with prior manager approval. Employees must
+use company-approved devices and maintain confidentiality while working remotely. Some roles may require
+more frequent office attendance.
+---
+3. Work Hours and Attendance
+The standard work schedule is Monday through Friday, 9:30 AM to 6:30 PM, with a one-hour lunch break.
+Employees are expected to record attendance using the company attendance system. Flexible schedules
+require manager approval.
+---
+1. Annual Leave Policy
+Full-time employees receive 20 days of paid annual leave per calendar year. Annual leave should be
+requested through the HR portal at least five working days in advance. Leave approval depends on team
+workload and manager approval. Unused annual leave may be carried forward up to a maximum of 5 days into
+the next calendar year.",1.0,0.8599,1.0,1.0,0.9989,0.9718,
+eval_005,Expense Reimbursement,"Within how many days must business expenses be submitted, and when are receipts required?","Business expenses must be submitted through the expense portal within 30 days of the transaction. Receipts are required for expenses above ₹1,000, and manager approval is required before reimbursement is processed.","Business expenses must be submitted within 30 days of the transaction. Receipts are required for expenses above ₹1,000.","sample_employee_handbook.pdf, Page 1","5. Expense Reimbursement
+Business expenses must be submitted through the expense portal within 30 days of the transaction. Receipts are required for expenses above ₹1,000. Manager approval is required before reimbursement is processed.","5. Expense Reimbursement
+Business expenses must be submitted through the expense portal within 30 days of the transaction. Receipts
+are required for expenses above ₹1,000. Manager approval is required before reimbursement is processed.
+---
+4. Remote Work Policy
+Eligible employees may work remotely up to two days per week with prior manager approval. Employees must
+use company-approved devices and maintain confidentiality while working remotely. Some roles may require
+more frequent office attendance.
+---
+2. Sick Leave Policy
+Employees receive 8 days of paid sick leave per calendar year. If an employee is absent for more than two
+consecutive working days due to illness, HR may request a medical certificate. Sick leave should be reported
+to the manager as soon as practical.",1.0,0.9,1.0,1.0,0.7329,0.9266,
+eval_006,Probation Period,"What is the standard probation period, and can it be extended?","New employees generally serve a probation period of six months. Performance and role suitability are reviewed by the manager and HR, and the probation period may be extended with written communication.","The standard probation period is six months, and it may be extended with written communication.","sample_employee_handbook.pdf, Page 1","6. Probation Period
+New employees generally serve a probation period of six months. During probation, performance and role suitability are reviewed by the manager and HR. The probation period may be extended with written communication.","6. Probation Period
+New employees generally serve a probation period of six months. During probation, performance and role
+suitability are reviewed by the manager and HR. The probation period may be extended with written
+communication.
+---
+3. Work Hours and Attendance
+The standard work schedule is Monday through Friday, 9:30 AM to 6:30 PM, with a one-hour lunch break.
+Employees are expected to record attendance using the company attendance system. Flexible schedules
+require manager approval.
+---
+1. Annual Leave Policy
+Full-time employees receive 20 days of paid annual leave per calendar year. Annual leave should be
+requested through the HR portal at least five working days in advance. Leave approval depends on team
+workload and manager approval. Unused annual leave may be carried forward up to a maximum of 5 days into
+the next calendar year.",1.0,0.971,1.0,1.0,0.8215,0.9585,
+eval_007,Information Security,"What are the information security rules regarding passwords, confidential documents, and security incidents?","Employees must not share passwords or API keys, confidential company documents should be stored only in approved systems, and suspected security incidents must be reported to the IT security team immediately.","Based on the provided context, the information security rules are:
+
+* **Passwords:** Employees must not share passwords or API keys.
+* **Confidential documents:** Confidential company documents should be stored only in approved systems.
+* **Security incidents:** Suspected security incidents must be reported to the IT security team immediately.","sample_employee_handbook.pdf, Page 1","7. Information Security
+Employees must not share passwords or API keys. Confidential company documents should be stored only in approved systems. Suspected security incidents must be reported to the IT security team immediately.","7. Information Security
+Employees must not share passwords or API keys. Confidential company documents should be stored only in
+approved systems. Suspected security incidents must be reported to the IT security team immediately.
+---
+4. Remote Work Policy
+Eligible employees may work remotely up to two days per week with prior manager approval. Employees must
+use company-approved devices and maintain confidentiality while working remotely. Some roles may require
+more frequent office attendance.
+---
+2. Sick Leave Policy
+Employees receive 8 days of paid sick leave per calendar year. If an employee is absent for more than two
+consecutive working days due to illness, HR may request a medical certificate. Sick leave should be reported
+to the manager as soon as practical.",1.0,1.0,1.0,1.0,0.978,0.9956,
+eval_008,Learning and Development,"What is the annual learning and development allowance, and what is the approval process?","Employees may request up to ₹15,000 per calendar year for approved job-related courses or certifications. Requests must be submitted to the manager before enrollment and are subject to budget availability.","Employees may request up to ₹15,000 per calendar year for approved job-related courses or certifications. Regarding the approval process, requests must be submitted to the manager before enrollment and are subject to budget availability.","sample_employee_handbook.pdf, Page 1","8. Learning and Development
+Employees may request up to ₹15,000 per calendar year for approved job-related courses or certifications. Requests must be submitted to the manager before enrollment and are subject to budget availability.","8. Learning and Development
+Employees may request up to ₹15,000 per calendar year for approved job-related courses or certifications.
+Requests must be submitted to the manager before enrollment and are subject to budget availability.
+---
+1. Annual Leave Policy
+Full-time employees receive 20 days of paid annual leave per calendar year. Annual leave should be
+requested through the HR portal at least five working days in advance. Leave approval depends on team
+workload and manager approval. Unused annual leave may be carried forward up to a maximum of 5 days into
+the next calendar year.
+---
+5. Expense Reimbursement
+Business expenses must be submitted through the expense portal within 30 days of the transaction. Receipts
+are required for expenses above ₹1,000. Manager approval is required before reimbursement is processed.",1.0,0.7706,1.0,1.0,0.998,0.9537,

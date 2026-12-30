@@ -1,0 +1,119 @@
+# Module 20: Multi-service Docker Compose stack for FastAPI RAG API + Streamlit UI
+# Secrets are injected strictly at runtime from your local .env file (never baked into images).
+
+services:
+  rag-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: rag-evaluation-api:latest
+    container_name: rag-api
+    env_file:
+      - .env
+    environment:
+      OBSERVABILITY_DB_PATH: /app/data/observability/observability.db
+      PRICING_CONFIG_PATH: /app/config/pricing.json
+      FEEDBACK_LOG_PATH: /app/reports/api_feedback.jsonl
+      # Module 21 non-secret reliability defaults (override via .env if needed)
+      GEMINI_TIMEOUT_SECONDS: ${GEMINI_TIMEOUT_SECONDS:-30}
+      GEMINI_MAX_RETRIES: ${GEMINI_MAX_RETRIES:-3}
+      GEMINI_CIRCUIT_FAILURE_THRESHOLD: ${GEMINI_CIRCUIT_FAILURE_THRESHOLD:-5}
+      GEMINI_CIRCUIT_RECOVERY_SECONDS: ${GEMINI_CIRCUIT_RECOVERY_SECONDS:-30}
+      RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-60}
+      RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data/chroma_db:/app/data/chroma_db
+      - ./data/observability:/app/data/observability
+      - ./reports:/app/reports
+    networks:
+      - rag-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  rag-ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.streamlit
+    image: rag-evaluation-ui:latest
+    container_name: rag-ui
+    env_file:
+      - .env
+    environment:
+      # Internal Docker Compose service hostname (NOT localhost inside container)
+      RAG_API_BASE_URL: http://rag-api:8000
+      OBSERVABILITY_DB_PATH: /app/data/observability/observability.db
+      PRICING_CONFIG_PATH: /app/config/pricing.json
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data/chroma_db:/app/data/chroma_db
+      - ./data/observability:/app/data/observability
+      - ./reports:/app/reports
+    depends_on:
+      rag-api:
+        condition: service_healthy
+    networks:
+      - rag-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # Enterprise React Frontend (RAG Intelligence UI)
+  rag-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Empty uses same-origin Nginx reverse proxy -> http://rag-api:8000 (no localhost hardcoding)
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+    image: rag-evaluation-frontend:latest
+    container_name: rag-frontend
+    environment:
+      API_UPSTREAM_URL: http://rag-api:8000
+    ports:
+      - "3000:80"
+    depends_on:
+      rag-api:
+        condition: service_healthy
+    networks:
+      - rag-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Optional PostgreSQL telemetry service (Module 49): start with `docker compose --profile postgres up`
+  postgres:
+    image: postgres:16-alpine
+    container_name: rag-postgres
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rag_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-env}
+      POSTGRES_DB: ${POSTGRES_DB:-rag_telemetry}
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+      - ./migrations/001_telemetry_schema.sql:/docker-entrypoint-initdb.d/001_telemetry_schema.sql:ro
+    networks:
+      - rag-network
+    restart: unless-stopped
+
+networks:
+  rag-network:
+    driver: bridge

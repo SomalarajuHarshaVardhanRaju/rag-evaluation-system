@@ -1,0 +1,181 @@
+name: Deploy to Azure Container Apps
+
+on:
+  workflow_run:
+    workflows:
+      - "RAG Evaluation System CI"
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target GitHub / Azure deployment environment"
+        required: true
+        type: choice
+        default: production
+        options:
+          - production
+          - dev
+      image_tag:
+        description: "Optional immutable Git commit SHA tag (never use latest)"
+        required: false
+        type: string
+      deploy_streamlit:
+        description: "Also build and deploy Streamlit rag-ui Container App"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-azure-${{ github.event.inputs.environment || 'production' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, Push to ACR & Deploy Container Apps
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    # Deploy ONLY after CI succeeded on main, or via explicit manual workflow_dispatch.
+    # Never deploys from pull_request events.
+    if: >
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'workflow_dispatch')
+    environment:
+      name: ${{ github.event.inputs.environment || 'production' }}
+      url: ${{ steps.smoke.outputs.frontend_url }}
+
+    env:
+      ACR_NAME: ${{ vars.AZURE_CONTAINER_REGISTRY || vars.AZURE_ACR_NAME }}
+      ACR_LOGIN_SERVER: ${{ vars.AZURE_ACR_LOGIN_SERVER }}
+      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      API_APP_NAME: ${{ vars.AZURE_API_APP_NAME || 'rag-api' }}
+      UI_APP_NAME: ${{ vars.AZURE_UI_APP_NAME || 'rag-ui' }}
+      FRONTEND_APP_NAME: ${{ vars.AZURE_FRONTEND_APP_NAME || 'rag-frontend' }}
+
+    steps:
+      - name: Determine immutable image tag (Git commit SHA)
+        id: meta
+        run: |
+          if [ -n "${{ github.event.inputs.image_tag }}" ]; then
+            TAG="${{ github.event.inputs.image_tag }}"
+          elif [ "${{ github.event_name }}" = "workflow_run" ]; then
+            TAG="${{ github.event.workflow_run.head_sha }}"
+          else
+            TAG="${{ github.sha }}"
+          fi
+
+          if [ -z "$TAG" ] || [ "$TAG" = "latest" ]; then
+            echo "ERROR: Production deployments require an immutable Git SHA image tag, never 'latest'."
+            exit 1
+          fi
+
+          SHORT_SHA=$(echo "$TAG" | cut -c1-12)
+          echo "image_tag=$SHORT_SHA" >> "$GITHUB_OUTPUT"
+          echo "checkout_ref=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Using immutable image tag: $SHORT_SHA"
+
+      - name: Check out verified commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.checkout_ref }}
+
+      - name: Authenticate to Azure via GitHub OIDC (no client secrets)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID || secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID || secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID || secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Validate required Azure repository variables
+        run: |
+          for var_name in ACR_NAME RESOURCE_GROUP; do
+            if [ -z "${!var_name}" ]; then
+              echo "ERROR: Missing required GitHub Environment/Repository variable: $var_name"
+              exit 1
+            fi
+          done
+          if [ -z "$ACR_LOGIN_SERVER" ]; then
+            echo "ACR_LOGIN_SERVER=${ACR_NAME}.azurecr.io" >> "$GITHUB_ENV"
+          fi
+
+      - name: Log in to Azure Container Registry
+        run: |
+          az acr login --name "$ACR_NAME"
+
+      - name: Build and push immutable rag-api image
+        run: |
+          IMAGE_URI="${ACR_LOGIN_SERVER}/rag-evaluation-api:${{ steps.meta.outputs.image_tag }}"
+          docker build -f Dockerfile -t "$IMAGE_URI" .
+          docker push "$IMAGE_URI"
+
+      - name: Build and push immutable rag-frontend image
+        run: |
+          IMAGE_URI="${ACR_LOGIN_SERVER}/rag-evaluation-frontend:${{ steps.meta.outputs.image_tag }}"
+          # Empty VITE_API_BASE_URL uses same-origin Nginx reverse proxy to internal rag-api (no localhost).
+          docker build -f frontend/Dockerfile --build-arg VITE_API_BASE_URL="" -t "$IMAGE_URI" frontend
+          docker push "$IMAGE_URI"
+
+      - name: Build and push immutable rag-ui image (Streamlit)
+        if: github.event.inputs.deploy_streamlit != 'false'
+        run: |
+          IMAGE_URI="${ACR_LOGIN_SERVER}/rag-evaluation-ui:${{ steps.meta.outputs.image_tag }}"
+          docker build -f Dockerfile.streamlit -t "$IMAGE_URI" .
+          docker push "$IMAGE_URI"
+
+      - name: Deploy rag-api revision to Azure Container Apps
+        run: |
+          IMAGE_URI="${ACR_LOGIN_SERVER}/rag-evaluation-api:${{ steps.meta.outputs.image_tag }}"
+          az containerapp update \
+            --name "$API_APP_NAME" \
+            --resource-group "$RESOURCE_GROUP" \
+            --image "$IMAGE_URI" \
+            --revision-suffix "sha-${{ steps.meta.outputs.image_tag }}"
+
+      - name: Deploy rag-frontend revision to Azure Container Apps
+        run: |
+          IMAGE_URI="${ACR_LOGIN_SERVER}/rag-evaluation-frontend:${{ steps.meta.outputs.image_tag }}"
+          az containerapp update \
+            --name "$FRONTEND_APP_NAME" \
+            --resource-group "$RESOURCE_GROUP" \
+            --image "$IMAGE_URI" \
+            --revision-suffix "sha-${{ steps.meta.outputs.image_tag }}"
+
+      - name: Deploy rag-ui revision to Azure Container Apps
+        if: github.event.inputs.deploy_streamlit != 'false'
+        run: |
+          IMAGE_URI="${ACR_LOGIN_SERVER}/rag-evaluation-ui:${{ steps.meta.outputs.image_tag }}"
+          az containerapp update \
+            --name "$UI_APP_NAME" \
+            --resource-group "$RESOURCE_GROUP" \
+            --image "$IMAGE_URI" \
+            --revision-suffix "sha-${{ steps.meta.outputs.image_tag }}"
+
+      - name: Run post-deployment smoke tests
+        id: smoke
+        run: |
+          FRONTEND_FQDN=$(az containerapp show \
+            --name "$FRONTEND_APP_NAME" \
+            --resource-group "$RESOURCE_GROUP" \
+            --query "properties.configuration.ingress.fqdn" -o tsv)
+          FRONTEND_URL="https://${FRONTEND_FQDN}"
+          echo "frontend_url=$FRONTEND_URL" >> "$GITHUB_OUTPUT"
+
+          UI_ARGS=""
+          if [ "${{ github.event.inputs.deploy_streamlit }}" != "false" ]; then
+            UI_FQDN=$(az containerapp show \
+              --name "$UI_APP_NAME" \
+              --resource-group "$RESOURCE_GROUP" \
+              --query "properties.configuration.ingress.fqdn" -o tsv)
+            UI_ARGS="--ui-url https://${UI_FQDN}"
+          fi
+
+          python3 scripts/smoke_test_deployment.py \
+            --frontend-url "$FRONTEND_URL" \
+            $UI_ARGS \
+            --timeout 25
